@@ -301,6 +301,11 @@
   <div class="alert" id="alert" hidden></div>
   <div class="notes" id="notes"></div>
 
+  <div class="load-fail" id="render-err" hidden>
+    <p>화면을 그리다 문제가 생겼어요.<br>내용이 자동으로 전달됐어요.</p>
+    <code style="display:block;font-size:12px;margin-top:8px;word-break:break-all"></code>
+    <button onclick="load()">다시 불러오기</button>
+  </div>
   <div class="load-fail" id="load-fail" hidden>
     <p>자료를 불러오지 못했어요.<br>인터넷 연결을 확인해 주세요.</p>
     <button onclick="this.parentNode.hidden = true; load()">다시 불러오기</button>
@@ -502,11 +507,12 @@ async function load(tries = 0) {
     bills = {}; (bl.error ? [] : bl.data).forEach(b => { if (b.card_id && b.bill_month) bills[b.card_id + '|' + b.bill_month] = b; });
   } catch (e) {
     console.error(e);
+    reportError(e, 'load');
     failed = true;
   }
   if (seq !== loadSeq) return;
   if (failed && tries < 3) {
-    try { await db.auth.refreshSession(); } catch (e) { }
+    try { await Promise.race([db.auth.refreshSession(), new Promise(r => setTimeout(r, 3000))]); } catch (e) { }
     await new Promise(r => setTimeout(r, 800 * (tries + 1)));
     if (seq === loadSeq) load(tries + 1);
     return;
@@ -772,7 +778,24 @@ function linkCancels() {
 }
 let cancelLinks = {};
 
+// 화면을 그리다 오류가 나면 빈 화면 대신 오류 내용을 보여주고 서버에 남겨요 (원인 찾기용)
+function reportError(e, where) {
+  const msg = String(e && e.message || e), stack = String(e && e.stack || '').slice(0, 2000);
+  try { db.from('client_errors').insert({ msg, stack, ua: navigator.userAgent, where_: where }).then(() => { }, () => { }); } catch (x) { }
+  return msg;
+}
 function render() {
+  try { renderInner(); document.getElementById('render-err').hidden = true; }
+  catch (e) {
+    console.error(e);
+    const box = document.getElementById('render-err');
+    box.querySelector('code').textContent = reportError(e, 'render');
+    box.hidden = false;
+  }
+}
+window.addEventListener('error', ev => reportError(ev.error || ev.message, 'window'));
+window.addEventListener('unhandledrejection', ev => reportError(ev.reason, 'promise'));
+function renderInner() {
   cancelLinks = linkCancels();
   if (!CARDS.length || viewBM === null) return;
   const cur = currentBillMonth();
