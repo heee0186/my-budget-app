@@ -473,6 +473,7 @@ function payDate(cardId, bm) { return ymd(Y(bm), M(bm), card(cardId).pay_day); }
 // 그럴 땐 로그인을 새로 고친 뒤 몇 번 더 시도하고, 그래도 안 되면 빈 화면 대신 '다시 불러오기'를 보여줘요.
 async function load(tries = 0) {
   const seq = ++loadSeq;
+  trace(`load#${seq} try${tries} cards=${CARDS.length} vbm=${viewBM}`);
   let failed = false;
   try {
     if (!CARDS.length) {
@@ -510,6 +511,7 @@ async function load(tries = 0) {
     reportError(e, 'load');
     failed = true;
   }
+  trace(`load#${seq} done failed=${failed} cur=${loadSeq} pays=${payments.length} vbm=${viewBM}`);
   if (seq !== loadSeq) return;
   if (failed && tries < 3) {
     try { await Promise.race([db.auth.refreshSession(), new Promise(r => setTimeout(r, 3000))]); } catch (e) { }
@@ -779,13 +781,19 @@ function linkCancels() {
 let cancelLinks = {};
 
 // 화면을 그리다 오류가 나면 빈 화면 대신 오류 내용을 보여주고 서버에 남겨요 (원인 찾기용)
+const TRACE = [];
+function trace(x) { TRACE.push((performance.now() / 1000).toFixed(2) + ' ' + x); }
+function flushTrace(tag) {
+  try { db.from('client_errors').insert({ msg: 'trace:' + tag, stack: TRACE.join('\n').slice(0, 4000), ua: navigator.userAgent, where_: 'trace' }).then(() => { }, () => { }); } catch (x) { }
+}
+setTimeout(() => flushTrace('6s'), 6000);
 function reportError(e, where) {
   const msg = String(e && e.message || e), stack = String(e && e.stack || '').slice(0, 2000);
   try { db.from('client_errors').insert({ msg, stack, ua: navigator.userAgent, where_: where }).then(() => { }, () => { }); } catch (x) { }
   return msg;
 }
 function render() {
-  try { renderInner(); document.getElementById('render-err').hidden = true; }
+  try { renderInner(); trace('render ok title=' + document.getElementById('title').textContent); document.getElementById('render-err').hidden = true; }
   catch (e) {
     console.error(e);
     const box = document.getElementById('render-err');
@@ -796,6 +804,7 @@ function render() {
 window.addEventListener('error', ev => reportError(ev.error || ev.message, 'window'));
 window.addEventListener('unhandledrejection', ev => reportError(ev.reason, 'promise'));
 function renderInner() {
+  trace(`render cards=${CARDS.length} vbm=${viewBM} tab=${tab}`);
   cancelLinks = linkCancels();
   if (!CARDS.length || viewBM === null) return;
   const cur = currentBillMonth();
@@ -1662,9 +1671,11 @@ function showAuth(msg = '') {
   document.getElementById('auth-error').textContent = msg;
   const b = document.getElementById('auth-submit'); b.disabled = false; b.textContent = '로그인';
 }
-function enter() { document.body.classList.remove('booting'); document.body.classList.add('authed'); viewBM = null; load(); }
+function enter() { trace('enter'); enter2(); }
+function enter2() { document.body.classList.remove('booting'); document.body.classList.add('authed'); viewBM = null; load(); }
 const SCHEMA_MSG = 'Supabase 설정에서 gagyebu 스키마를 열어 주세요. (Data API → Exposed schemas)';
 async function init() {
+  trace('init ' + location.href.slice(0, 80));
   try {
     const { data } = await db.auth.getSession();
     if (data.session && await isOwner()) return enter();
