@@ -518,6 +518,14 @@ function funFacts(p) {
     others: sameDay.filter(x => x.id !== p.id).slice(-2).reverse() });
 }
 // 앱이 결제 직후 서버에서 받은 숫자를 그대로 넘겨줘요 → 가계부 데이터를 다 불러오기 전에 바로 띄워요
+// 삼성월렛 신호만 오고 카드사 알림은 아직: "취재 중" 화면
+function funFactsPending(x) {
+  const at = x.at || new Date().toISOString(), d = kstDate(at);
+  return { pending: true, p: { id: null, paid_at: at, amount: x.amount || 0, months: 1 }, c: { name: x.card || '' },
+    m: { budget: 0, left: 0, mine: 0 }, d, h: kstHour(at), same: 1, pct: null, dday: 0, others: [],
+    merchant: '', short: x.card ? x.card + '카드' : '삼성페이', amt: x.amount ? won(x.amount) : '???원', kind: 'pending', time: hhmm(at),
+    date: `${d.slice(0, 4)}년 ${Number(d.slice(5, 7))}월 ${Number(d.slice(8))}일 (${dow(d)})` };
+}
 function funFactsApp(x) {
   const at = x.at || new Date().toISOString();
   const p = { id: x.pay_id, card_id: x.card_id, paid_at: at, amount: Math.abs(x.amount), merchant: x.merchant, months: x.months || 1 };
@@ -548,6 +556,8 @@ function funBuild(f) {
 const ord = n => ['', '첫', '두', '세', '네', '다섯', '여섯', '일곱'][n] || n;
 function funHead(f) {
   const { c, short, amt, same, h, pct, p } = f, left = won(Math.abs(f.m.left));
+  if (f.failed) return '취재 실패… 결제 소식이 끝내 들어오지 않아';
+  if (f.pending) return pick(['속보 들어오는 중… 기자가 현장으로 달려가고 있습니다', '방금 결제 포착… 자세한 내용 취재 중']);
   return pick({
     fuel: [`${short} ${amt} 주유… 자동차 "이제 좀 살겠다"`, `기름값 ${amt} 결제… 국제 유가보다 무서운 건 내 카드값`],
     hosp: [`${short} ${amt} 결제… "건강이 최고" 여론 확산`, `병원비 ${amt}… 지갑도 함께 진료받아`],
@@ -582,6 +592,7 @@ const FUN_ADS = ['지갑 다이어트 1:1 상담 · 상담료 0원', '냉장고 
 const FUN_CLOSE = ['내일 아침 문 앞에는 택배 상자 하나가 도착할 예정이다.', '자세한 소식은 다음 결제 때 전해 드리겠다.', '지갑의 공식 입장은 월말에 나올 것으로 보인다.', '본지는 이 사건을 계속 추적할 방침이다.'];
 function funMeta(f) {
   const { m, dday } = f;
+  if (f.pending) return f.failed ? '삼성월렛 결제가 아니었을 수 있어요' : '취재 중 ▪ 잠시만 기다려 주세요';
   return m.budget ? (m.left >= 0 ? `남은 예산 ${won(m.left)}` : `예산 ${won(-m.left)} 초과`) + ` ▪ 마감까지 ${dday}일` : `이번 달 쓴 돈 ${won(m.mine)} ▪ 마감까지 ${dday}일`;
 }
 function tornClip() {
@@ -597,17 +608,17 @@ const MEMO_IN = (cls, ph) => `<input class="${cls}" id="fun-memo" placeholder="$
 function funNews(f) {
   const tick = `<span>${esc(funMeta(f))} ▪ ${esc(pick(['택배 기사님 곧 도착 예정', '지갑 측 묵묵부답', '시장 예의 주시', '현장 연결 중']))}</span>`;
   return `<div class="fun news">
-    <div class="n-top"><span class="n-live">● LIVE ${f.time}</span><div class="n-sm">GAGYEBU NEWS</div><div class="n-amt num">${f.amt}</div><div class="n-sub">${esc(f.c.name)}카드 · ${esc(f.short)}</div></div>
+    <div class="n-top"><span class="n-live">● LIVE ${f.time}</span><div class="n-sm">GAGYEBU NEWS</div><div class="n-amt num">${f.amt}</div><div class="n-sub">${f.pending ? '삼성페이 · 가게 확인 중' : `${esc(f.c.name)}카드 · ${esc(f.short)}`}</div></div>
     <div class="n-bar"><span class="n-tag">${f.kind === 'dawn' || f.kind === 'over' ? '긴급' : f.kind === 'again' ? '단독' : '속보'}</span><span class="n-head">${esc(funHead(f))}</span></div>
     <div class="n-tick" aria-label="${esc(funMeta(f))}"><div>${tick}${tick}</div></div>
     <div class="n-form"><label>기자 한마디 (메모)${MEMO_IN('', '무엇을 샀는지 한 줄로')}</label>
       <button class="n-save" onclick="funSave(${f.p.id})">보도 마치기</button><button class="n-later" onclick="closeFun()">나중에 쓸게요</button></div></div>`;
 }
 function funPaper(f) {
-  const lines = funLines(f);
-  const body = [`${Number(f.d.slice(8))}일 ${f.h < 12 ? '오전' : '오후'} ${hhmm(f.p.paid_at)}, ${esc(f.c.name)}카드로 ${esc(f.short)}에서 결제가 확인됐다. ${esc(funMeta(f).split(' ▪ ')[0])}.`, pick(lines), pick(FUN_CLOSE)];
+  const lines = f.pending ? ['윤전기 가동 중. 기사가 곧 채워진다.'] : funLines(f);
+  const body = f.pending ? [`${f.time}, 삼성페이 결제 장면이 포착됐다.`, lines[0], '자세한 금액과 가게는 카드사 발표를 기다리는 중이다.'] : [`${Number(f.d.slice(8))}일 ${f.h < 12 ? '오전' : '오후'} ${hhmm(f.p.paid_at)}, ${esc(f.c.name)}카드로 ${esc(f.short)}에서 결제가 확인됐다. ${esc(funMeta(f).split(' ▪ ')[0])}.`, pick(lines), pick(FUN_CLOSE)];
   return `<div class="fun paper"><div class="pp-wrap"><div class="pp" style="clip-path:${tornClip()}">
-    <div class="pp-meta"><span>${f.date}</span><span>제 ${1000 + (f.p.id % 900)}호 · 값 0원</span></div>
+    <div class="pp-meta"><span>${f.date}</span><span>제 ${1000 + ((f.p.id || 0) % 900)}호 · 값 0원</span></div>
     <div class="pp-mast"><span class="pp-name">가계부일보</span><span class="pp-stamp">號外</span></div>
     <div class="pp-rule">지갑 사정을 가장 먼저 전합니다 · 석간 특별판</div>
     <h2>${esc(funHead(f))}</h2>
@@ -620,7 +631,7 @@ function funPaper(f) {
 }
 function funLive(f) {
   const a = f.pct === null ? 0 : f.pct, b = 100 - a;
-  const call = pick({
+  const call = f.pending ? (f.failed ? '판독 결과… 결제 장면이 아니었던 것 같습니다' : '방금 결제 장면이 포착됐습니다! 판독 중…') : pick({
     over: [`${f.amt}! 예산 라인을 넘어갑니다, <b>연장전 돌입</b>!`, `${f.amt}! 예산 측 수비가 완전히 무너집니다!`],
     high: [`${f.amt}! 예산 쪽이 크게 밀립니다`, `${f.amt}! 이제 남은 예산이 얼마 없어요!`],
     again: [`오늘 ${f.same}번째 ${esc(f.short)}! 같은 선수가 또 나왔습니다`, `${esc(f.short)} ${f.same}연속 출전! 체력이 대단합니다`],
@@ -636,33 +647,51 @@ function funLive(f) {
   const prev = f.others.map(o => `<div class="l-prev"><b>${hhmm(o.paid_at)}</b> ${esc((o.memo || o.merchant || '').slice(0, 18))} ${won(o.amount)}</div>`).join('');
   return `<div class="fun live">
     <div class="l-air"><span></span>ON AIR · 실시간 결제 중계</div>
-    <div class="l-board"><div class="l-top"><span>${esc(f.c.name)} vs 예산</span><span>${Number(f.d.slice(5, 7))}월 ${Number(f.d.slice(8))}일 · ${f.dday}일 남음</span></div>
-      <div class="l-score"><span class="${a > 100 ? 'hot' : 'me'}">${f.pct === null ? '-' : a}</span><span class="vs">:</span><span>${f.pct === null ? '-' : b}</span></div>
+    <div class="l-board"><div class="l-top"><span>${f.pending ? '???' : esc(f.c.name)} vs 예산</span><span>${Number(f.d.slice(5, 7))}월 ${Number(f.d.slice(8))}일${f.pending ? '' : ` · ${f.dday}일 남음`}</span></div>
+      <div class="l-score"><span class="${a > 100 ? 'hot' : 'me'}">${f.pct === null ? '?' : a}</span><span class="vs">:</span><span>${f.pct === null ? '?' : b}</span></div>
       <div class="l-top"><span>쓴 비율 %</span><span>남은 비율 %</span></div></div>
     <div class="l-call"><b>${f.time}</b> ${call}</div>${prev}
     <div class="l-form"><label>해설 한마디 (메모)${MEMO_IN('', '무엇을 샀는지 적어 두기')}</label>
       <button class="l-save" onclick="funSave(${f.p.id})">중계 끝</button><button class="l-later" onclick="closeFun()">나중에 쓸게요</button></div></div>`;
 }
 let funOpen = false;
+let funStyle = null, funWait = null, funQueued = null;
 function openFun(pid, fromApp) {
   let f;
-  if (fromApp) f = funFactsApp(fromApp);
+  if (fromApp && fromApp.pending) f = funFactsPending(fromApp);
+  else if (fromApp) f = funFactsApp(fromApp);
   else { const p = payments.find(x => x.id === pid); if (!p) return; f = funFacts(p); }
+  // "취재 중"으로 열어둔 창에 먼저 쓴 메모 → 진짜 결제가 들어오면 이어서
+  const prevMemo = funOpen ? ((document.getElementById('fun-memo') || {}).value || '') : '';
+  if (!f.pending && funQueued !== null && pid) {   // 창을 닫으면서 맡겨둔 메모가 있으면 바로 저장
+    const memo = funQueued; funQueued = null; clearTimeout(funWait);
+    db.from('payments').update({ memo }).eq('id', pid).then(({ error }) => { if (!error) { const p = payments.find(x => x.id === pid); if (p) p.memo = memo; render(); toast('맡겨둔 메모를 저장했어요'); } });
+    if (!funOpen) return;
+  }
   const box = document.getElementById('fun');
-  if (funOpen) { box.innerHTML = ''; } 
-  box.innerHTML = pick([funNews, funPaper, funLive])(f);
+  if (!funOpen || !funStyle) funStyle = pick([funNews, funPaper, funLive]);
+  box.innerHTML = funStyle(f);
+  if (prevMemo) document.getElementById('fun-memo').value = prevMemo;
+  clearTimeout(funWait);
+  if (f.pending && !f.failed) funWait = setTimeout(() => { if (funOpen) { f.failed = true; const v = (document.getElementById('fun-memo') || {}).value || ''; box.innerHTML = funStyle(f); document.getElementById('fun-memo').value = v; } }, 120000);
   if (fromApp) pendingPay = null;   // 데이터가 다 오면 또 열지 않게
   if (!funOpen) history.pushState({ fun: true }, '');
   box.hidden = false; funOpen = true;
 }
 function closeFun(fromBack) {
   if (!funOpen) return;
+  funStyle = null;
   funOpen = false; const box = document.getElementById('fun'); box.hidden = true; box.innerHTML = '';
   if (!fromBack) history.back();
 }
 window.addEventListener('popstate', () => { if (funOpen) closeFun(true); });
 async function funSave(pid) {
   const memo = (document.getElementById('fun-memo').value || '').trim() || null;
+  if (!pid) {   // 아직 카드사 알림 전: 메모를 맡겨두고 결제가 들어오면 저장
+    if (memo) funQueued = memo;
+    closeFun(); toast(memo ? '결제가 들어오면 메모를 같이 저장할게요' : '보도를 마쳤어요');
+    return;
+  }
   if (memo) {
     const { error } = await db.from('payments').update({ memo }).eq('id', pid);
     if (error) { toast('저장하지 못했어요. 다시 눌러 주세요.'); return; }
