@@ -1,6 +1,6 @@
 {
-  "version": "4.1.0",
-  "code": 8,
+  "version": "4.2.0",
+  "code": 9,
   "url": "https://my-budget-app-aage.vercel.app/app/gagyebu.apk",
-  "note": "삼성페이로 결제하면 속보 창이 훨씬 빨리 떠요."
+  "note": "삼성페이로 결제하면 '취재 중' 창이 바로 뜨고, 결제가 확인되면 기사가 채워져요."
 }
