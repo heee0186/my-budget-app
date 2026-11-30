@@ -1,6 +1,6 @@
 {
-  "version": "4.2.1",
-  "code": 10,
+  "version": "4.3.0",
+  "code": 11,
   "url": "https://my-budget-app-aage.vercel.app/app/gagyebu.apk",
-  "note": "토스 알림이 먼저 와도 속보 창이 바로 채워져요."
+  "note": "결제 하나에 여러 개 오던 카드 알림을, 속보가 뜨면 알림창에서 정리해요."
 }
