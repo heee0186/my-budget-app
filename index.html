@@ -250,8 +250,8 @@
   #auth h1 { margin: 0 0 4px; font-size: 28px; letter-spacing: -0.03em; }
   body.authed #auth, body.booting #auth { display: none; }
   #boot { display: none; }
-  body.booting:not(.authed) #boot { display: flex; min-height: 100vh; align-items: center; justify-content: center; }
-  body:not(.authed) #app, body:not(.authed) .dock { display: none; }
+  body.booting #boot { display: flex; min-height: 100vh; align-items: center; justify-content: center; }
+  body:not(.authed) #app, body:not(.authed) .dock, body.booting #app, body.booting .dock { display: none; }
 
   @media (prefers-reduced-motion: reduce) { .sheet, .scrim, .toast { transition: none; } }
   .load-fail { padding: 48px 0 24px; text-align: center; color: var(--ink-2); line-height: 1.6; }
@@ -471,6 +471,24 @@ function payDate(cardId, bm) { return ymd(Y(bm), M(bm), card(cardId).pay_day); }
 // ---------------------------------------------------------------------
 // 앱이 오래 잠들었다 깨어나면 첫 요청이 실패할 때가 있어요 (로그인 갱신 전, 인터넷 연결 전).
 // 그럴 땐 로그인을 새로 고친 뒤 몇 번 더 시도하고, 그래도 안 되면 빈 화면 대신 '다시 불러오기'를 보여줘요.
+// 마지막으로 받은 자료를 이 폰에 저장해 두고, 앱을 열면 그걸로 바로 그려요.
+// 그 사이 서버에서 새 자료를 받아 오면 조용히 바꿔요. (로그아웃하면 지워요)
+const CACHE_KEY = 'gagyebu_cache_v1';
+function saveCache() {
+  try { localStorage.setItem(CACHE_KEY, JSON.stringify({ CARDS, payments, budgets, salaries, items, loans, rules, bills, status })); } catch (e) { }
+}
+function useCache() {
+  try {
+    const c = JSON.parse(localStorage.getItem(CACHE_KEY) || 'null');
+    if (!c || !c.CARDS || !c.CARDS.length || !Array.isArray(c.payments)) return false;
+    ({ CARDS, payments, budgets, salaries, items, loans, rules, bills, status } = c);
+    if (viewBM === null) viewBM = currentBillMonth();
+    render();
+    document.body.classList.remove('booting');
+    return true;
+  } catch (e) { return false; }
+}
+function clearCache() { try { localStorage.removeItem(CACHE_KEY); } catch (e) { } }
 async function load(tries = 0) {
   const seq = ++loadSeq;
   trace(`load#${seq} try${tries} cards=${CARDS.length} vbm=${viewBM}`);
@@ -484,28 +502,34 @@ async function load(tries = 0) {
     if (viewBM === null) viewBM = currentBillMonth();
     const from = cycleOf('nh', addMonths(viewBM, -25)).start;
     const to = addDays(cycleOf('lotte', addMonths(viewBM, 2)).end, 1);   // 나중에 온 취소도 연결하려고 두 달 뒤까지
-    const all = [];
-    for (let off = 0; ; off += 1000) {
-      const { data, error } = await db.from('payments').select('*').eq('hidden', false)
-        .gte('paid_at', from + 'T00:00:00+09:00').lt('paid_at', to + 'T00:00:00+09:00')
-        .order('paid_at', { ascending: false }).range(off, off + 999);
-      if (error) throw error;
-      all.push(...data);
-      if (data.length < 1000) break;
-    }
-    const b = await db.from('budgets').select('*');
+    // 하나씩 기다리지 않고 한꺼번에 요청해요 (순서대로 하면 9번 왕복, 한꺼번에 하면 1번)
+    const payPage = off => db.from('payments').select('*').eq('hidden', false)
+      .gte('paid_at', from + 'T00:00:00+09:00').lt('paid_at', to + 'T00:00:00+09:00')
+      .order('paid_at', { ascending: false }).range(off, off + 999);
+    const [p0, b, sa, it, lo, rr, bl, s] = await Promise.all([
+      payPage(0),
+      db.from('budgets').select('*'),
+      db.from('salaries').select('*'),
+      db.from('plan_items').select('*').order('sort').order('id'),
+      db.from('loans').select('*').order('id'),
+      db.from('reimburse_rules').select('*'),
+      db.from('inbox').select('card_id, bill_month, amount, created_at').eq('kind', 'bill').order('id'),
+      db.rpc('collector_status')
+    ]);
+    if (p0.error) throw p0.error;
     if (b.error) throw b.error;
-    const sa = await db.from('salaries').select('*');
-    const it = await db.from('plan_items').select('*').order('sort').order('id');
-    const lo = await db.from('loans').select('*').order('id');
-    const rr = await db.from('reimburse_rules').select('*');
-    const bl = await db.from('inbox').select('card_id, bill_month, amount, created_at').eq('kind', 'bill').order('id');
-    const s = await db.rpc('collector_status');
+    const all = [...p0.data];
+    for (let off = 1000, last = p0.data; last.length === 1000; off += 1000) {
+      const { data, error } = await payPage(off);
+      if (error) throw error;
+      all.push(...data); last = data;
+    }
     if (seq !== loadSeq) return;
     rules = rr.error ? [] : (rr.data || []);
     payments = all; budgets = b.data; status = s.data && s.data[0] ? s.data[0] : null;
     salaries = sa.error ? [] : sa.data; items = it.error ? [] : it.data; loans = lo.error ? [] : lo.data;
     bills = {}; (bl.error ? [] : bl.data).forEach(b => { if (b.card_id && b.bill_month) bills[b.card_id + '|' + b.bill_month] = b; });
+    saveCache();
   } catch (e) {
     console.error(e);
     reportError(e, 'load');
@@ -520,6 +544,7 @@ async function load(tries = 0) {
     return;
   }
   const empty = !CARDS.length || viewBM === null;
+  document.body.classList.remove('booting');
   document.getElementById('load-fail').hidden = !(failed && empty);
   if (failed && !empty) toast('자료를 불러오지 못했어요. 인터넷 연결을 확인해 주세요');
   render(); openPendingPay();
@@ -1671,12 +1696,17 @@ function showAuth(msg = '') {
   const b = document.getElementById('auth-submit'); b.disabled = false; b.textContent = '로그인';
 }
 function enter() { trace('enter'); enter2(); }
-function enter2() { document.body.classList.remove('booting'); document.body.classList.add('authed'); viewBM = null; load(); }
+function enter2() { document.body.classList.add('authed'); viewBM = null; useCache(); load(); }
 const SCHEMA_MSG = 'Supabase 설정에서 gagyebu 스키마를 열어 주세요. (Data API → Exposed schemas)';
 async function init() {
   trace('init ' + location.href.slice(0, 80));
   try {
     const { data } = await db.auth.getSession();
+    if (data.session && localStorage.getItem(CACHE_KEY)) {
+      enter();
+      isOwner().then(ok => { if (!ok) db.auth.signOut(); }, () => { });
+      return;
+    }
     if (data.session && await isOwner()) return enter();
     if (data.session) await db.auth.signOut();
     showAuth();
@@ -1700,7 +1730,7 @@ document.getElementById('auth-form').addEventListener('submit', async ev => {
   document.getElementById('auth-password').value = '';
   enter();
 });
-db.auth.onAuthStateChange(ev => { if (ev === 'SIGNED_OUT') { ++loadSeq; showAuth(); } });
+db.auth.onAuthStateChange(ev => { if (ev === 'SIGNED_OUT') { ++loadSeq; clearCache(); showAuth(); } });
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible' && document.body.classList.contains('authed') && !document.getElementById('sheet').classList.contains('on')) load();
 });
