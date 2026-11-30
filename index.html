@@ -523,7 +523,7 @@ function funFactsPending(x) {
   const at = x.at || new Date().toISOString(), d = kstDate(at);
   return { pending: true, p: { id: null, paid_at: at, amount: x.amount || 0, months: 1 }, c: { name: x.card || '' },
     m: { budget: 0, left: 0, mine: 0 }, d, h: kstHour(at), same: 1, pct: null, dday: 0, others: [],
-    merchant: '', short: x.card ? x.card + '카드' : '삼성페이', amt: x.amount ? won(x.amount) : '???원', kind: 'pending', time: hhmm(at),
+    merchant: x.merchant || '', short: x.merchant || (x.card ? x.card + '카드' : '삼성페이'), amt: x.amount ? won(x.amount) : '???원', kind: 'pending', time: hhmm(at),
     date: `${d.slice(0, 4)}년 ${Number(d.slice(5, 7))}월 ${Number(d.slice(8))}일 (${dow(d)})` };
 }
 function funFactsApp(x) {
@@ -557,7 +557,8 @@ const ord = n => ['', '첫', '두', '세', '네', '다섯', '여섯', '일곱'][
 function funHead(f) {
   const { c, short, amt, same, h, pct, p } = f, left = won(Math.abs(f.m.left));
   if (f.failed) return '취재 실패… 결제 소식이 끝내 들어오지 않아';
-  if (f.pending) return pick(['속보 들어오는 중… 기자가 현장으로 달려가고 있습니다', '방금 결제 포착… 자세한 내용 취재 중']);
+  if (f.pending) return f.merchant && f.p.amount ? pick([`${f.short} ${f.amt} 결제 포착… 어느 카드인지 취재 중`, `${f.short}서 ${f.amt}… 예산 영향 분석 중`])
+    : pick(['속보 들어오는 중… 기자가 현장으로 달려가고 있습니다', '방금 결제 포착… 자세한 내용 취재 중']);
   return pick({
     fuel: [`${short} ${amt} 주유… 자동차 "이제 좀 살겠다"`, `기름값 ${amt} 결제… 국제 유가보다 무서운 건 내 카드값`],
     hosp: [`${short} ${amt} 결제… "건강이 최고" 여론 확산`, `병원비 ${amt}… 지갑도 함께 진료받아`],
@@ -608,7 +609,7 @@ const MEMO_IN = (cls, ph) => `<input class="${cls}" id="fun-memo" placeholder="$
 function funNews(f) {
   const tick = `<span>${esc(funMeta(f))} ▪ ${esc(pick(['택배 기사님 곧 도착 예정', '지갑 측 묵묵부답', '시장 예의 주시', '현장 연결 중']))}</span>`;
   return `<div class="fun news">
-    <div class="n-top"><span class="n-live">● LIVE ${f.time}</span><div class="n-sm">GAGYEBU NEWS</div><div class="n-amt num">${f.amt}</div><div class="n-sub">${f.pending ? '삼성페이 · 가게 확인 중' : `${esc(f.c.name)}카드 · ${esc(f.short)}`}</div></div>
+    <div class="n-top"><span class="n-live">● LIVE ${f.time}</span><div class="n-sm">GAGYEBU NEWS</div><div class="n-amt num">${f.amt}</div><div class="n-sub">${f.pending ? `삼성페이 · ${f.merchant ? esc(f.merchant) : '가게 확인 중'}` : `${esc(f.c.name)}카드 · ${esc(f.short)}`}</div></div>
     <div class="n-bar"><span class="n-tag">${f.kind === 'dawn' || f.kind === 'over' ? '긴급' : f.kind === 'again' ? '단독' : '속보'}</span><span class="n-head">${esc(funHead(f))}</span></div>
     <div class="n-tick" aria-label="${esc(funMeta(f))}"><div>${tick}${tick}</div></div>
     <div class="n-form"><label>기자 한마디 (메모)${MEMO_IN('', '무엇을 샀는지 한 줄로')}</label>
