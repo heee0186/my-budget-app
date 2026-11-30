@@ -7,7 +7,7 @@
 <title>가계부</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=Nanum+Myeongjo:wght@700;800&display=swap">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js"></script>
 <style>
   :root {
@@ -83,6 +83,75 @@
   .tabs button[aria-current="page"] { color: var(--ink); border-color: var(--ink); }
   .loan-bar { grid-column: 1 / -1; display: block; height: 6px; margin-top: 8px; border-radius: 3px; background: var(--rule); overflow: hidden; }
   .loan-bar i { display: block; height: 100%; background: var(--ink); border-radius: 3px; }
+
+  /* 삼성페이 결제 속보 창 */
+  #fun { position: fixed; inset: 0; z-index: 60; overflow-y: auto; }
+  .fun { min-height: 100%; box-sizing: border-box; position: relative; }
+  .fun input { display: block; width: 100%; box-sizing: border-box; height: 50px; margin-top: 8px; padding: 0 14px; font-size: 16px; }
+  .fun label { display: block; font-size: 13px; font-weight: 600; }
+  .fun button { display: block; width: 100%; }
+  @keyframes f-tick { from { transform: translateX(0) } to { transform: translateX(-50%) } }
+  @keyframes f-slam { 0% { transform: scale(2.6) rotate(-6deg); opacity: 0 } 40% { transform: scale(.94) rotate(-1.5deg); opacity: 1 } 60% { transform: scale(1.02) rotate(-1deg) } 100% { transform: scale(1) rotate(-1deg); opacity: 1 } }
+  @keyframes f-thud { 0%, 100% { transform: none } 20% { transform: translate(-4px,3px) } 40% { transform: translate(4px,-2px) } 60% { transform: translate(-2px,1px) } }
+  @keyframes f-stamp { 0%, 45% { transform: scale(3.2) rotate(-18deg); opacity: 0 } 75% { transform: scale(.9) rotate(-10deg); opacity: 1 } 100% { transform: scale(1) rotate(-10deg); opacity: 1 } }
+  @keyframes f-blink { 0%, 55% { opacity: 1 } 56%, 100% { opacity: .2 } }
+  @media (prefers-reduced-motion: reduce) { .fun * { animation: none !important } }
+  .news { background: #0f1729; color: #fff; }
+  .news .n-top { height: 360px; background: #1c2742; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; position: relative; }
+  .news .n-live { position: absolute; left: 16px; top: calc(16px + env(safe-area-inset-top)); padding: 4px 10px; border-radius: 4px; background: #e11d2e; font-size: 13px; font-weight: 700; }
+  .news .n-sm { font-size: 12px; letter-spacing: .3em; color: #c9d2e6; }
+  .news .n-amt { font-size: 52px; font-weight: 700; margin-top: 6px; }
+  .news .n-sub { font-size: 15px; color: #c9d2e6; }
+  .news .n-bar { display: flex; margin-top: -40px; position: relative; }
+  .news .n-tag { background: #e11d2e; font-weight: 800; font-size: 22px; padding: 8px 14px; flex: none; }
+  .news .n-head { flex: 1; background: #fff; color: #0f1729; font-weight: 700; font-size: 17px; padding: 10px 14px; line-height: 1.3; }
+  .news .n-tick { background: #0b1120; color: #c9d2e6; font-size: 13.5px; padding: 8px 0; white-space: nowrap; overflow: hidden; }
+  .news .n-tick > div { display: inline-block; animation: f-tick 14s linear infinite; }
+  .news .n-tick span { padding: 0 48px 0 14px; }
+  .news .n-form { padding: 24px 20px 30px; }
+  .news label { color: #c9d2e6; }
+  .news input { border-radius: 10px; border: 1.5px solid #3a4766; background: #16203a; color: #fff; }
+  .news .n-save { margin-top: 14px; height: 54px; border-radius: 12px; background: #e11d2e; color: #fff; font-size: 16px; font-weight: 700; }
+  .news .n-later { margin-top: 6px; height: 44px; color: #9aa6c2; }
+  .paper { background: #0b0b0b; padding: calc(28px + env(safe-area-inset-top)) 18px 30px; }
+  .paper .pp-wrap { animation: f-thud .5s .3s linear both; filter: drop-shadow(0 12px 22px rgba(0,0,0,.6)); }
+  .paper .pp { animation: f-slam .45s cubic-bezier(.2,.8,.3,1) both; padding: 22px 18px 18px; color: #2b241a; background-color: #e6d8b8;
+    background-image: radial-gradient(circle at 18% 22%, rgba(120,90,40,.14) 0 18%, transparent 19%), radial-gradient(circle at 82% 70%, rgba(120,90,40,.12) 0 14%, transparent 15%), radial-gradient(rgba(80,60,30,.10) 1px, transparent 1.2px);
+    background-size: auto, auto, 5px 5px; }
+  .paper .pp-meta { display: flex; justify-content: space-between; font-size: 10.5px; }
+  .paper .pp-mast { display: flex; align-items: center; justify-content: space-between; margin: 4px 0 2px; }
+  .paper .pp-name { font-family: 'Nanum Myeongjo', serif; font-size: 29px; font-weight: 800; letter-spacing: .18em; }
+  .paper .pp-stamp { display: inline-block; padding: 0 10px 2px; border: 4px solid #b3241a; border-radius: 6px; color: #b3241a; font-family: 'Nanum Myeongjo', serif; font-size: 38px; font-weight: 800; line-height: 1.15; mix-blend-mode: multiply; animation: f-stamp .7s .25s ease-out both; }
+  .paper .pp-rule { border-top: 3px double #2b241a; border-bottom: 1px solid #2b241a; font-size: 10px; padding: 2px 0; }
+  .paper h2 { font-family: 'Nanum Myeongjo', serif; font-size: 22px; font-weight: 800; line-height: 1.28; margin: 10px 0 6px; }
+  .paper .pp-cols { display: flex; gap: 10px; align-items: flex-start; }
+  .paper .pp-pic { flex: none; width: 104px; text-align: center; }
+  .paper .pp-pic > div { border: 1px solid #2b241a; padding: 6px 0 2px; }
+  .paper .pp-pic small { display: block; font-size: 9.5px; margin-top: 2px; }
+  .paper .pp-pic b { display: block; margin-top: 6px; font-family: 'Nanum Myeongjo', serif; font-size: 19px; }
+  .paper .pp-body { font-size: 12.5px; line-height: 1.55; }
+  .paper .pp-body p { margin: 0 0 4px; }
+  .paper .pp-ad { margin-top: 6px; border: 1px solid #2b241a; padding: 4px 8px; font-size: 10.5px; display: flex; justify-content: space-between; gap: 8px; }
+  .paper .pp-form { margin-top: 12px; border-top: 1px dashed #6b5d45; padding-top: 10px; }
+  .paper label { font-weight: 700; }
+  .paper input { border: 1.5px solid #2b241a; background: #f4ecd8; color: #2b241a; border-radius: 0; }
+  .paper .pp-save { margin-top: 8px; height: 48px; background: #1f1a13; color: #efe6cf; font-size: 16px; font-weight: 700; }
+  .paper .pp-later { height: 42px; color: #5c5140; }
+  .live { background: var(--paper); padding: calc(28px + env(safe-area-inset-top)) 20px 30px; }
+  .live .l-air { display: inline-flex; align-items: center; gap: 8px; padding: 5px 10px; border-radius: 6px; background: #da291c; color: #fff; font-size: 13px; font-weight: 700; animation: f-blink 1s steps(1) infinite; }
+  .live .l-air span { width: 8px; height: 8px; border-radius: 4px; background: #fff; }
+  .live .l-board { margin-top: 14px; padding: 18px; border-radius: 16px; background: var(--ink); color: #fff; }
+  .live .l-top { display: flex; justify-content: space-between; font-size: 13px; color: #b9bbc0; }
+  .live .l-score { display: flex; justify-content: space-between; align-items: baseline; margin: 6px 0 2px; font-size: 44px; font-weight: 800; }
+  .live .l-score .me { color: #ff6b5e; } .live .l-score .hot { color: #ff3b30; } .live .l-score .vs { font-size: 18px; color: #b9bbc0; }
+  .live .l-call { margin-top: 16px; font-size: 14.5px; line-height: 1.7; }
+  .live .l-call b:first-child { color: #da291c; }
+  .live .l-prev { font-size: 14px; color: var(--ink-2); line-height: 1.7; }
+  .live .l-form { margin-top: 20px; }
+  .live label { color: var(--ink-2); }
+  .live input { border-radius: 12px; border: 1.5px solid var(--rule); background: #fff; }
+  .live .l-save { margin-top: 14px; height: 54px; border-radius: 14px; background: var(--ink); color: #fff; font-size: 16px; font-weight: 600; }
+  .live .l-later { margin-top: 6px; height: 44px; color: var(--ink-2); }
   .notes:empty { display: none; }
   .note.one { display: flex; justify-content: space-between; align-items: center; gap: 12px; font-size: 14.5px; }
   .note.one b { display: inline; font-size: 14.5px; margin: 0; }
@@ -207,6 +276,7 @@
   </form>
 </section>
 
+<div id="fun" hidden></div>
 <main id="app" class="wrap">
   <nav class="tabs" aria-label="화면">
     <button id="tab-spend" aria-current="page" onclick="setTab('spend')">지출</button>
@@ -428,6 +498,154 @@ async function load() {
   if (seq === loadSeq) { render(); openPendingPay(); }
 }
 
+
+// ---------------------------------------------------------------------
+// 삼성페이 결제 속보 창 (뉴스 · 신문 호외 · 실시간 중계 중 랜덤)
+//   수집기가 '삼성월렛 알림 직후 카드 알림'이라고 표시한 결제(inbox.via_spay)일 때만 떠요.
+// ---------------------------------------------------------------------
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const kstHour = ts => Number(new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Seoul', hour: '2-digit', hour12: false }).format(new Date(ts))) % 24;
+const hhmm = ts => new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Seoul', hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date(ts));
+function funFacts(p) {
+  const c = card(p.card_id), bm = shares(p)[0].bm, m = monthOf(p.card_id, bm), d = kstDate(p.paid_at);
+  const key = normName(p.merchant);
+  const sameDay = payments.filter(x => x.card_id === p.card_id && x.amount > 0 && kstDate(x.paid_at) === d)
+    .sort((a, b) => a.paid_at < b.paid_at ? -1 : 1);
+  const same = key ? sameDay.filter(x => normName(x.merchant).includes(key) || key.includes(normName(x.merchant))).length : 1;
+  const pct = m.budget ? Math.round(m.mine / m.budget * 100) : null;
+  const dday = Math.max(0, diffDays(today(), cycleOf(p.card_id, bm).end) + 1);
+  const merchant = (p.merchant || c.name + '카드').replace(/_/g, ' ').trim();
+  const short = merchant.split(/[ (]/)[0] || merchant;
+  const amt = p.months > 1 ? p.amount : p.amount;
+  let kind = 'plain';
+  const h = kstHour(p.paid_at);
+  if (p.reimbursed) kind = 'back';
+  else if (m.budget && m.left < 0) kind = 'over';
+  else if (p.months > 1) kind = 'inst';
+  else if (same >= 2) kind = 'again';
+  else if (h < 5) kind = 'dawn';
+  else if (pct !== null && pct >= 80) kind = 'high';
+  else if (amt <= 3000) kind = 'small';
+  else if (amt >= 100000) kind = 'big';
+  return { p, c, m, bm, d, h, same, pct, dday, merchant, short, amt: won(amt), kind, time: hhmm(p.paid_at),
+    others: sameDay.filter(x => x.id !== p.id).slice(-2).reverse(), date: `${Y(Number(d.slice(0, 4) + d.slice(5, 7)))}년 ${Number(d.slice(5, 7))}월 ${Number(d.slice(8))}일 (${dow(d)})` };
+}
+const ord = n => ['', '첫', '두', '세', '네', '다섯', '여섯', '일곱'][n] || n;
+function funHead(f) {
+  const { c, short, amt, same, h, pct, p } = f, left = won(Math.abs(f.m.left));
+  return pick({
+    back: [`${short} ${amt}, 본인 돈 아니라고 해명`, `${amt} 결제… 관계자 "가족이 갚을 것"`],
+    over: [`${c.name} 예산 붕괴… 긴급 대책 회의 소집`, `${c.name} 예산 ${left} 초과… 시장 충격`],
+    inst: [`${short} ${p.months}개월 할부… "미래의 나에게 청구서"`, `${amt} ${p.months}개월 할부 포착… "다음 달의 내가 낸다"`],
+    again: [`오늘만 ${short} ${ord(same)} 번째… 관계자 "배고팠다"`, `${short} ${same}차 결제… 단골 등극 임박`],
+    dawn: [`새벽 ${h}시 ${short} 결제 포착… 목격자 "눈이 빛났다"`, `잠 안 자고 ${amt} 결제… 수면 당국 우려`],
+    high: [`${c.name} 예산 ${pct}% 돌파… 위기감 고조`, `${c.name} 예산 ${pct}%… 잔고 수비대 비상`],
+    small: [`${amt} 결제… 전문가들 "아직은 지켜볼 단계"`, `${short}에서 ${amt}… 소소하지만 확실한 지출`],
+    big: [`${short} ${amt} 결제… 지갑 "충격"`, `${amt} 큰손 등장… ${c.name}카드 "감사합니다"`],
+    plain: [`${short}서 ${amt} 결제 확인`, `${c.name}카드 또 일했다… ${short} ${amt}`],
+  }[f.kind]);
+}
+function funLines(f) {
+  const { short, same, p } = f;
+  return {
+    back: ['돌려받을 사람에게는 아직 연락이 닿지 않았다. 정산 시점은 미정.', '본인 지출이 아니라는 점에서 예산 당국은 일단 안도하는 분위기다.'],
+    over: ['예산 측은 "선을 넘었다"며 유감을 표했다.', '긴급 회의에서는 남은 기간 배달 앱 자제 방안이 논의된 것으로 알려졌다.'],
+    inst: ['본지가 다음 달의 나에게 연락했으나 "그건 그때의 내가 알아서 하겠지"라는 답만 돌아왔다.', `${p.months}개월 뒤의 나는 이번 보도에 강한 유감을 표명할 것으로 보인다.`],
+    again: [`이웃 주민은 "오늘만 ${short} 소리를 ${same}번 들었다"고 증언했다.`, '냉장고 측은 "안에 먹을 게 있었다"며 서운함을 감추지 못했다.'],
+    dawn: ['현장에서는 잠옷 차림이 목격됐다는 제보가 잇따랐다.', '수면 당국은 "새벽 결제는 아침에 후회로 돌아온다"고 경고했다.'],
+    high: ['잔고 수비대는 남은 기간 비상 근무 체제에 돌입했다.', '전문가들은 당분간 장바구니를 비워 둘 것을 권고했다.'],
+    small: ['시장 반응은 미미했다. 동전 지갑은 무사한 것으로 확인됐다.', '한 관계자는 "이 정도는 괜찮다"고 말했지만 표정은 굳어 있었다.'],
+    big: ['지갑은 현재 "조용히 숨을 고르는 중"인 것으로 전해졌다.', '업계는 이를 전형적인 \'어차피 살 거였다\' 논리로 보고 있다.'],
+    plain: ['"장바구니에 오래 있던 물건"이라는 해명이 나왔다.', '지갑 측은 공식 입장을 내지 않았다.'],
+  }[f.kind];
+}
+const FUN_ADS = ['지갑 다이어트 1:1 상담 · 상담료 0원', '냉장고 파먹기 챌린지 참가자 모집', '장바구니 비우기 모임 · 회비 없음', '배달 앱 알림 끄는 법 무료 강좌', '다음 달의 나 위로 모임', '잔고 수비대 신규 대원 모집', '무지출 데이 도전자 모집 · 상금 0원'];
+const FUN_CLOSE = ['내일 아침 문 앞에는 택배 상자 하나가 도착할 예정이다.', '자세한 소식은 다음 결제 때 전해 드리겠다.', '지갑의 공식 입장은 월말에 나올 것으로 보인다.', '본지는 이 사건을 계속 추적할 방침이다.'];
+function funMeta(f) {
+  const { m, dday } = f;
+  return m.budget ? (m.left >= 0 ? `남은 예산 ${won(m.left)}` : `예산 ${won(-m.left)} 초과`) + ` ▪ 마감까지 ${dday}일` : `이번 달 쓴 돈 ${won(m.mine)} ▪ 마감까지 ${dday}일`;
+}
+function tornClip() {
+  const n = 26, r = a => (Math.random() * a).toFixed(1), pts = [];
+  for (let i = 0; i <= n; i++) pts.push(`${(i * 100 / n).toFixed(1)}% ${r(2)}%`);
+  for (let i = 0; i <= 16; i++) pts.push(`${(100 - r(1.4))}% ${(i * 100 / 16).toFixed(1)}%`);
+  for (let i = n; i >= 0; i--) pts.push(`${(i * 100 / n).toFixed(1)}% ${(100 - r(1.6))}%`);
+  for (let i = 16; i >= 0; i--) pts.push(`${r(1.4)}% ${(i * 100 / 16).toFixed(1)}%`);
+  return `polygon(${pts.join(',')})`;
+}
+const FUN_CARD_SVG = '<svg width="96" height="70" viewBox="0 0 96 70" aria-hidden="true" fill="none" stroke="#3b342a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="10" y="22" width="44" height="30" rx="4" transform="rotate(-12 32 37)"/><path d="M14 31 L52 23"/><rect x="58" y="14" width="26" height="44" rx="4"/><path d="M64 50 h14"/><path d="M50 10 q6 -6 12 0 M46 4 q10 -9 20 0"/></svg>';
+const MEMO_IN = (cls, ph) => `<input class="${cls}" id="fun-memo" placeholder="${ph}" autocomplete="off">`;
+function funNews(f) {
+  const tick = `<span>${esc(funMeta(f))} ▪ ${esc(pick(['택배 기사님 곧 도착 예정', '지갑 측 묵묵부답', '시장 예의 주시', '현장 연결 중']))}</span>`;
+  return `<div class="fun news">
+    <div class="n-top"><span class="n-live">● LIVE ${f.time}</span><div class="n-sm">GAGYEBU NEWS</div><div class="n-amt num">${f.amt}</div><div class="n-sub">${esc(f.c.name)}카드 · ${esc(f.short)}</div></div>
+    <div class="n-bar"><span class="n-tag">${f.kind === 'dawn' || f.kind === 'over' ? '긴급' : '속보'}</span><span class="n-head">${esc(funHead(f))}</span></div>
+    <div class="n-tick" aria-label="${esc(funMeta(f))}"><div>${tick}${tick}</div></div>
+    <div class="n-form"><label>기자 한마디 (메모)${MEMO_IN('', '무엇을 샀는지 한 줄로')}</label>
+      <button class="n-save" onclick="funSave(${f.p.id})">보도 마치기</button><button class="n-later" onclick="closeFun()">나중에 쓸게요</button></div></div>`;
+}
+function funPaper(f) {
+  const lines = funLines(f);
+  const body = [`${Number(f.d.slice(8))}일 ${f.h < 12 ? '오전' : '오후'} ${hhmm(f.p.paid_at)}, ${esc(f.c.name)}카드로 ${esc(f.short)}에서 결제가 확인됐다. ${esc(funMeta(f).split(' ▪ ')[0])}.`, pick(lines), pick(FUN_CLOSE)];
+  return `<div class="fun paper"><div class="pp-wrap"><div class="pp" style="clip-path:${tornClip()}">
+    <div class="pp-meta"><span>${f.date}</span><span>제 ${1000 + (f.p.id % 900)}호 · 값 0원</span></div>
+    <div class="pp-mast"><span class="pp-name">가계부일보</span><span class="pp-stamp">號外</span></div>
+    <div class="pp-rule">지갑 사정을 가장 먼저 전합니다 · 석간 특별판</div>
+    <h2>${esc(funHead(f))}</h2>
+    <div class="pp-cols"><div class="pp-pic"><div>${FUN_CARD_SVG}</div><small>▲ 결제 순간 (삽화)</small><b class="num">${f.amt}</b></div>
+      <div class="pp-body">${body.map(x => `<p>${x}</p>`).join('')}</div></div>
+    <div class="pp-ad"><b>[광고]</b><span>${esc(pick(FUN_ADS))}</span></div>
+    <div class="pp-form"><label>기자 수첩 (메모)${MEMO_IN('', '무엇을 샀는지 적어 두기')}</label>
+      <button class="pp-save" onclick="funSave(${f.p.id})">기사 송고</button><button class="pp-later" onclick="closeFun()">나중에 쓸게요</button></div>
+  </div></div></div>`;
+}
+function funLive(f) {
+  const a = f.pct === null ? 0 : f.pct, b = 100 - a;
+  const call = pick({
+    over: [`${f.amt}! 예산 라인을 넘어갑니다, <b>연장전 돌입</b>!`, `${f.amt}! 예산 측 수비가 완전히 무너집니다!`],
+    high: [`${f.amt}! 예산 쪽이 크게 밀립니다`, `${f.amt}! 이제 남은 예산이 얼마 없어요!`],
+    again: [`오늘 ${f.same}번째 ${esc(f.short)}! 같은 선수가 또 나왔습니다`, `${esc(f.short)} ${f.same}연속 출전! 체력이 대단합니다`],
+    dawn: [`새벽 ${f.h}시 기습 결제! 아무도 예상 못 했습니다`, `야간 경기에서 ${f.amt}! 관중석도 잠들었는데요`],
+    inst: [`${f.p.months}개월 할부! 경기를 다음 달로 넘깁니다`, `할부 작전! 점수는 나눠서 들어갑니다`],
+    small: [`${f.amt}, 가벼운 견제구입니다`, `${f.amt}! 점수엔 큰 영향 없어요`],
+    big: [`${f.amt} 대형 홈런! 장내가 술렁입니다`, `${f.amt}! 오늘 경기 최대 득점입니다`],
+    back: [`${f.amt}, 하지만 이 점수는 돌려받는 점수입니다`, `${f.amt}! 판정 결과 우리 팀 실점 아님!`],
+    plain: [`${esc(f.short)}에서 ${f.amt} 결제!`, `${f.amt}! 무난한 진행입니다`],
+  }[f.kind]);
+  const prev = f.others.map(o => `<div class="l-prev"><b>${hhmm(o.paid_at)}</b> ${esc((o.memo || o.merchant || '').slice(0, 18))} ${won(o.amount)}</div>`).join('');
+  return `<div class="fun live">
+    <div class="l-air"><span></span>ON AIR · 실시간 결제 중계</div>
+    <div class="l-board"><div class="l-top"><span>${esc(f.c.name)} vs 예산</span><span>${Number(f.d.slice(5, 7))}월 ${Number(f.d.slice(8))}일 · ${f.dday}일 남음</span></div>
+      <div class="l-score"><span class="${a > 100 ? 'hot' : 'me'}">${f.pct === null ? '-' : a}</span><span class="vs">:</span><span>${f.pct === null ? '-' : b}</span></div>
+      <div class="l-top"><span>쓴 비율 %</span><span>남은 비율 %</span></div></div>
+    <div class="l-call"><b>${f.time}</b> ${call}</div>${prev}
+    <div class="l-form"><label>해설 한마디 (메모)${MEMO_IN('', '무엇을 샀는지 적어 두기')}</label>
+      <button class="l-save" onclick="funSave(${f.p.id})">중계 끝</button><button class="l-later" onclick="closeFun()">나중에 쓸게요</button></div></div>`;
+}
+let funOpen = false;
+function openFun(pid) {
+  const p = payments.find(x => x.id === pid); if (!p) return;
+  const f = funFacts(p), box = document.getElementById('fun');
+  box.innerHTML = pick([funNews, funPaper, funLive])(f);
+  box.hidden = false; funOpen = true;
+  history.pushState({ fun: true }, '');
+}
+function closeFun(fromBack) {
+  if (!funOpen) return;
+  funOpen = false; const box = document.getElementById('fun'); box.hidden = true; box.innerHTML = '';
+  if (!fromBack) history.back();
+}
+window.addEventListener('popstate', () => { if (funOpen) closeFun(true); });
+async function funSave(pid) {
+  const memo = (document.getElementById('fun-memo').value || '').trim() || null;
+  if (memo) {
+    const { error } = await db.from('payments').update({ memo }).eq('id', pid);
+    if (error) { toast('저장하지 못했어요. 다시 눌러 주세요.'); return; }
+    const p = payments.find(x => x.id === pid); if (p) p.memo = memo;
+  }
+  closeFun(); render(); toast(memo ? '메모를 저장했어요' : '보도를 마쳤어요');
+}
+
 // 가계부 앱 안에서 열렸을 때만 '수집기 설정' 버튼
 if (window.GagyebuApp) document.getElementById('app-settings').hidden = false;
 
@@ -437,7 +655,13 @@ if (pendingPay) history.replaceState(null, '', location.pathname);
 function openPendingPay() {
   if (!pendingPay) return;
   const id = pendingPay;
-  if (payments.some(p => p.id === id)) { pendingPay = null; openItem(id); }
+  const p = payments.find(x => x.id === id);
+  if (!p) return;
+  pendingPay = null;
+  const ref = /^inbox:(\d+)$/.exec(p.source_ref || '');
+  if (!ref) return openItem(id);
+  db.from('inbox').select('via_spay').eq('id', Number(ref[1])).maybeSingle()
+    .then(({ data }) => (data && data.via_spay && p.amount > 0) ? openFun(id) : openItem(id), () => openItem(id));
 }
 // 앱이 이미 열려 있을 때 앱이 직접 불러요
 window.openPay = id => { pendingPay = Number(id) || null; if (payments.some(p => p.id === pendingPay)) openPendingPay(); else load(); };
