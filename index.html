@@ -56,8 +56,12 @@
   .bar { position: relative; height: 12px; border-radius: 6px; background: var(--track); overflow: hidden; display: flex; }
   .bar i { display: block; height: 100%; }
   .bar .tick { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--ink); }
-  .row-meta { margin-top: 9px; display: flex; gap: 14px; font-size: 13px; color: var(--ink-2); }
-  .row-meta b { color: var(--ink); font-weight: 600; }
+  .row-meta { margin-top: 9px; display: flex; gap: 14px; font-size: 12.5px; color: var(--ink-2); }
+  .row-meta i { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 5px; }
+  .row-meta em { font-style: normal; color: var(--ink-3); }
+  .flip { display: inline-flex; align-items: baseline; gap: 8px; cursor: pointer; border-radius: 8px; }
+  .bar-wrap { position: relative; }
+  .over-amt { position: absolute; right: 0; bottom: calc(100% + 3px); font-size: 11px; line-height: 1; font-weight: 700; }
 
   /* 곧 빠져나갈 돈 */
   .soon { display: flex; width: 100%; align-items: center; gap: 12px; margin: 0 0 26px; padding: 14px 16px; border-radius: 14px; background: var(--ink); color: #fff; text-align: left; }
@@ -189,6 +193,11 @@
   .pick.five { grid-template-columns: repeat(5, 1fr); }
   .pick.five button { font-size: 13px; padding: 0 2px; }
   .pick button.sel { background: var(--ink); border-color: var(--ink); color: #fff; }
+  .seg { margin-top: 8px; display: flex; padding: 4px; border-radius: 12px; background: #efefea; }
+  .seg button { flex: 1; height: 42px; border-radius: 9px; font-size: 15px; color: var(--ink-2); }
+  .seg button[aria-pressed="true"] { background: #fff; color: var(--ink); font-weight: 600; box-shadow: 0 1px 3px rgba(0,0,0,.1); }
+  .check { margin-top: 16px; display: flex; gap: 10px; align-items: center; min-height: 44px; font-size: 15px; }
+  .check input { width: 22px; height: 22px; accent-color: var(--ink); }
 
   /* 아래 고정 버튼 */
   .dock { position: fixed; left: 0; right: 0; bottom: 0; padding: 12px 20px calc(14px + env(safe-area-inset-bottom)); background: linear-gradient(to top, var(--paper) 70%, rgba(245,245,242,0)); }
@@ -443,6 +452,12 @@ function autoDebits(cardId, bm) {
   });
 }
 
+// 받을 돈: 전부(reimbursed_amount 비어 있음) 또는 일부만 (보험처럼). 할부면 회차마다 같은 비율로
+function backOf(p, amount) {
+  if (!p.reimbursed) return 0;
+  if (p.reimbursed_amount == null || !(p.amount > 0)) return amount;
+  return Math.round(amount * Math.min(1, p.reimbursed_amount / p.amount));
+}
 function monthOf(cardId, bm) {
   const rows = [];
   payments.filter(p => p.card_id === cardId).forEach(p => shares(p).forEach(s => { if (s.bm === bm) rows.push({ p, s }); }));
@@ -453,13 +468,13 @@ function monthOf(cardId, bm) {
     else rows.push({ p: v, s: { bm, amount: v.amount, k: 1, n: 1 }, fixed: true });
   });
   rows.sort((a, b) => (a.p.paid_at < b.p.paid_at ? 1 : -1));
-  // '이미 정해진 돈': 할부 2회차부터 + 자동이체. 할부 첫 회차는 이번에 쓴 돈으로 봐요
-  // 돌려받는 결제(가족 폰 할부 등)는 카드값엔 들어가지만 내 지출·예산에서는 빼요
+  // '고정 지출': 할부 2회차부터 + 자동이체. 할부 첫 회차는 쓴 돈으로 봐요
+  // 받을 돈(가족 폰 할부, 보험 등)은 카드값엔 들어가지만 내가 쓴 돈·예산에서는 빼요
   const fixed = r => (r.s.n > 1 && r.s.k > 1) || r.fixed;
-  const mineRows = rows.filter(r => !r.p.reimbursed);
-  const inst = mineRows.filter(fixed).reduce((a, r) => a + r.s.amount, 0);
+  const mineOf = r => r.s.amount - backOf(r.p, r.s.amount);
+  const inst = rows.filter(fixed).reduce((a, r) => a + mineOf(r), 0);
   const total = rows.reduce((a, r) => a + r.s.amount, 0);
-  const mine = mineRows.reduce((a, r) => a + r.s.amount, 0);
+  const mine = rows.reduce((a, r) => a + mineOf(r), 0);
   const budget = budgetFor(cardId, bm);
   return { rows, inst, used: mine - inst, total, mine, back: total - mine, budget, left: budget - mine };
 }
@@ -883,12 +898,14 @@ function renderNotes(cur) {
 
 function barHtml(id, m) {
   const scale = Math.max(m.budget, m.mine, 1);
-  const iw = m.inst / scale * 100, uw = Math.max(0, m.used) / scale * 100;
+  const inst = Math.max(0, m.inst), used = Math.max(0, m.used);
   const over = m.budget && m.left < 0;
-  // 예산을 넘으면 쓴 돈 부분만 사선 무늬, 예산이 끝나는 자리에 눈금
-  const used = over ? `repeating-linear-gradient(-45deg, ${BRAND[id]} 0 5px, ${tint(id, 45)} 5px 10px)` : BRAND[id];
+  // 예산을 넘으면 예산선 오른쪽(넘은 부분)만 사선 무늬, 예산선에 눈금, 그 위에 넘은 금액
+  const inBudget = over ? Math.max(0, Math.min(used, m.budget - inst)) : used;
+  const hatch = `repeating-linear-gradient(-45deg, ${BRAND[id]} 0 5px, ${tint(id, 45)} 5px 10px)`;
   const tick = over ? `<b class="tick" style="left:${m.budget / scale * 100}%"></b>` : '';
-  return `<div class="bar" aria-hidden="true"><i style="width:${iw}%;background:${tint(id, 38)}"></i><i style="width:${uw}%;background:${used}"></i>${tick}</div>`;
+  const bar = `<div class="bar" aria-hidden="true"><i style="width:${inst / scale * 100}%;background:${tint(id, 38)}"></i><i style="width:${inBudget / scale * 100}%;background:${BRAND[id]}"></i>${over ? `<i style="width:${(used - inBudget) / scale * 100}%;background:${hatch}"></i>` : ''}${tick}</div>`;
+  return `<div class="bar-wrap">${over ? `<span class="over-amt num" style="color:${BRAND[id]}">+${comma(-m.left)}</span>` : ''}${bar}</div>`;
 }
 
 function whenText(c) {
@@ -901,22 +918,25 @@ function whenText(c) {
 function rowHtml(c, m) {
   const color = BRAND[c.id];
   let amount;
-  if (!m.budget) amount = `<div class="unset">예산 정하기</div>`;
-  else if (m.left < 0) amount = `<div class="row-amount num" style="color:${color}">${comma(-m.left)}<small>원</small><span class="over-tag" style="background:${color}">초과</span></div>`;
-  else amount = `<div class="row-amount num" style="color:${color}">${comma(m.left)}<small>원 남음</small></div>`;
+  const flip = `role="button" tabindex="0" onclick="event.stopPropagation(); flipAmount()" onkeydown="if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); event.stopPropagation(); flipAmount(); }"`;
+  if (showUsed) amount = `<div class="row-amount num" style="color:${color}"><span class="flip" ${flip} aria-label="남은 돈 보기">${comma(m.mine)}<small>원 썼어요</small></span></div>`;
+  else if (!m.budget) amount = `<div class="unset">예산 정하기</div>`;
+  else if (m.left < 0) amount = `<div class="row-amount num" style="color:${color}"><span class="flip" ${flip} aria-label="쓴 돈 보기">${comma(-m.left)}<small>원</small></span><span class="over-tag" style="background:${color}">초과</span></div>`;
+  else amount = `<div class="row-amount num" style="color:${color}"><span class="flip" ${flip} aria-label="쓴 돈 보기">${comma(m.left)}<small>원 남음</small></span></div>`;
   return `<button class="row" onclick="openCard('${c.id}')" aria-label="${esc(c.name)} 자세히">
     <div class="row-top"><span class="row-name">${esc(c.name)}${cardBM(c.id) !== viewBM ? `<span class="bm-tag">${M(cardBM(c.id))}월분</span>` : ''}</span><span class="row-when">${whenText(c)}</span></div>
     ${amount}
     ${barHtml(c.id, m)}
     <div class="row-meta num">
-      <span>예산 <b>${m.budget ? won(m.budget) : '없음'}</b></span>
-      ${m.inst ? `<span>정해진 돈 <b>${won(m.inst)}</b></span>` : ''}
-      <span>쓴 돈 <b>${won(m.used)}</b></span>
-      ${m.back ? `<span>돌려받을 돈 <b>${won(m.back)}</b></span>` : ''}
-      ${billFor(c.id, cardBM(c.id)) ? `<span>카드사 청구 <b>${won(billFor(c.id, cardBM(c.id)).amount)}</b></span>` : ''}
+      ${m.inst ? `<span><i style="background:${tint(c.id, 38)}"></i>고정 지출</span>` : ''}
+      <span><i style="background:${color}"></i>쓴 돈 <em>(${won(Math.max(0, m.used))})</em></span>
     </div>
   </button>`;
 }
+
+// 카드 숫자를 누르면 세 카드 모두 '남음/초과' ↔ '썼어요'
+let showUsed = false;
+function flipAmount() { showUsed = !showUsed; render(); }
 
 // 이번 결제: 이번 급여로 18·20일에 나갈 카드값 (마지막 결제일이 지나면 사라져요)
 function soonData() {
@@ -1102,8 +1122,8 @@ function openCard(id) {
       ? `${md(kstDate(ln.paid_at))} ${ln.memo || ln.merchant || ''} 결제 취소`
       : (-ln.amount < p.amount ? `${won(-ln.amount)} 부분 취소됨` : '취소됨')
         + (shares(ln)[0].bm !== s.bm ? ` · ${M(shares(ln)[0].bm)}월 카드값에서 돌려받아요` : '');
-    const sub = p.auto ? (p.reimbursed ? `자동이체 · 돌려받음${p.reimbursed_by ? '(' + p.reimbursed_by + ')' : ''}` : '자동이체 · 계획 탭에서 고쳐요')
-      : [p.reimbursed ? `돌려받음${p.reimbursed_by ? '(' + p.reimbursed_by + ')' : ''}` : '', lnText, s.n > 1 ? `할부 ${s.k}/${s.n}` : '', p.memo && p.merchant ? p.merchant : ''].filter(Boolean).join(', ');
+    const sub = p.auto ? (p.reimbursed ? `자동이체 · 받을 돈${p.reimbursed_by ? '(' + p.reimbursed_by + ')' : ''}` : '자동이체 · 계획 탭에서 고쳐요')
+      : [p.reimbursed ? backLabel(p) : '', lnText, s.n > 1 ? `할부 ${s.k}/${s.n}` : '', p.memo && p.merchant ? p.merchant : ''].filter(Boolean).join(', ');
     return `<button class="item" onclick="${p.auto ? `openItemEdit('${p.kind}', ${p.item_id})` : `openItem(${p.id})`}">
       <span class="d num">${md(kstDate(p.paid_at))}</span>
       <span class="t"><span>${esc(name)}</span>${sub ? `<em>${esc(sub)}</em>` : ''}</span>
@@ -1116,10 +1136,10 @@ function openCard(id) {
     ${big}
     ${barHtml(id, m)}
     ${m.back ? `<ul class="pay-list split-list">
-      <li><span>카드 청구</span><span class="v num">${won(m.total)}</span></li>
-      <li><span>내 실제 지출</span><span class="v num">${won(m.mine)}</span></li>
-      <li><span>돌려받을 돈</span><span class="v num">${won(m.back)}</span></li></ul>
-      <p class="hint">예산은 내 실제 지출로 계산해요.</p>` : ''}
+      <li><span>카드값</span><span class="v num">${won(m.total)}</span></li>
+      <li><span>내가 쓴 돈</span><span class="v num">${won(m.mine)}</span></li>
+      <li><span>받을 돈</span><span class="v num">${won(m.back)}</span></li></ul>
+      <p class="hint">예산은 내가 쓴 돈으로 계산해요.</p>` : ''}
     ${(() => { const b = billFor(id, bm); if (!b) return ''; const diff = b.amount - m.total;
       return `<div class="tip" style="margin-top:14px"><b>카드사 청구액 ${won(b.amount)}</b>${mdKo(kstDate(b.created_at))}에 받은 결제예정금액 알림이에요. ${diff === 0 ? '기록과 똑같아요.' : `기록보다 ${won(Math.abs(diff))} ${diff < 0 ? '적어요 (할인이나 다음 달로 넘어간 결제 때문일 수 있어요)' : '많아요 (기록에 빠진 결제가 있을 수 있어요)'}.`}</div>`; })()}
     <label class="label" for="budget-input">${M(bm)}월 예산</label>
@@ -1127,7 +1147,7 @@ function openCard(id) {
     <p class="hint">한 번 정하면 다음 달에도 같은 금액으로 이어져요.</p>
     <div class="err" id="budget-err"></div>
     <button class="btn" onclick="saveBudget('${id}')" style="background:${color}">예산 저장</button>
-    <div class="section-h"><strong>내역</strong><span class="num">${m.rows.length}건${m.inst ? `, 정해진 돈 ${won(m.inst)} 포함` : ''}</span></div>
+    <div class="section-h"><strong>내역</strong><span class="num">${m.rows.length}건${m.inst ? `, 고정 지출 ${won(m.inst)} 포함` : ''}</span></div>
     <div class="items">${items || '<div class="items-empty">아직 쓴 돈이 없어요</div>'}</div>
   `, m.budget ? null : '#budget-input');
 }
@@ -1151,8 +1171,8 @@ function openItem(pid) {
   const d = kstDate(p.paid_at);
   const menu = [];
   if (p.amount > 0) menu.push(p.reimbursed
-    ? { label: '돌려받지 않는 결제로 되돌리기', act: `setReimbursed(${p.id}, false)` }
-    : { label: '돌려받는 결제로 표시', act: `openReimburse(${p.id})` });
+    ? { label: '받을 돈 고치기', act: `openReimburse(${p.id})` }
+    : { label: '받을 돈으로 표시', act: `openReimburse(${p.id})` });
   menu.push({ label: '이 내역 지우기', act: `deleteItem(${p.id}, this)`, danger: true });
   openSheet(`
     <h3 id="sheet-title" tabindex="-1">${esc(p.merchant || p.memo || '내역')}</h3>
@@ -1164,35 +1184,77 @@ function openItem(pid) {
       return p.amount < 0
         ? `<div class="tip" style="margin-top:6px"><b>${mdKo(kstDate(ln.paid_at))} 결제의 취소예요</b>${esc(ln.memo || ln.merchant || '')} ${won(ln.amount)}</div>`
         : `<div class="tip" style="margin-top:6px"><b>${mdKo(kstDate(ln.paid_at))}에 ${-ln.amount < p.amount ? won(-ln.amount) + ' 부분 ' : ''}취소됐어요</b>${M(bm)}월 카드값에서 ${won(-ln.amount)} 돌려받아요.</div>`; })()}
-    ${p.amount > 0 && p.reimbursed ? `<div class="tip" style="margin-top:6px"><b>돌려받는 결제예요${p.reimbursed_by ? ` · ${esc(p.reimbursed_by)}` : ''}</b>카드값엔 들어가지만 내 지출과 예산에서는 빠져요.</div>` : ''}
+    ${p.amount > 0 && p.reimbursed ? `<div class="tip" style="margin-top:6px"><b>${esc(backLabel(p))}${p.reimbursed_received ? ' · 받았어요' : ''}</b>카드값엔 들어가지만 ${p.reimbursed_amount != null && p.reimbursed_amount < p.amount ? `내가 쓴 돈은 ${won(p.amount - p.reimbursed_amount)}만 잡혀요.` : '내가 쓴 돈과 예산에서는 빠져요.'}</div>` : ''}
     <label class="label" for="memo-input">메모</label>
     <input class="input" id="memo-input" value="${esc(p.memo || '')}" placeholder="무엇을 샀는지 적어 두기">
     <div class="err" id="item-err"></div>
     <button class="btn" onclick="saveMemo(${p.id})">메모 저장</button>
   `, null, menu);
 }
-// 돌려받는 결제: 누가 돌려주는지 → 같은 가게·같은 금액의 다음 결제도 자동으로 할지 물어봐요
+// 받을 돈: 전부/일부만, 누가 주는지, 이미 받았는지. '전부'일 때만 같은 가게·같은 금액의 다음 결제도 자동으로 할지 물어봐요
+function backLabel(p) {
+  const part = p.reimbursed_amount != null && p.reimbursed_amount < p.amount;
+  return `받을 돈${part ? ' ' + won(p.reimbursed_amount) : ''}${p.reimbursed_by ? ' · ' + p.reimbursed_by : ''}`;
+}
+let rbPart = false;
 function openReimburse(pid) {
   const p = payments.find(x => x.id === pid); if (!p) return;
-  const who = ['가족', '친구', '회사'];
+  rbPart = p.reimbursed && p.reimbursed_amount != null && p.reimbursed_amount < p.amount;
+  const who = ['보험', '가족', '회사'];
+  const by = p.reimbursed_by || '';
   openSheet(`
-    <h3 id="sheet-title" tabindex="-1">돌려받는 결제</h3>
-    <p class="lead">${esc(p.merchant || p.memo || '')} ${won(p.amount)}${p.months > 1 ? ` (${p.months}개월 할부, 모든 회차)` : ''}</p>
-    <label class="label" for="rb-who">누가 돌려줘요?</label>
-    <div class="pick" id="rb-pick">${who.map(w => `<button type="button" onclick="document.getElementById('rb-who').value='${w}'">${w}</button>`).join('')}</div>
-    <input class="input" id="rb-who" value="가족" style="margin-top:8px">
+    <h3 id="sheet-title" tabindex="-1">받을 돈</h3>
+    <p class="lead">${esc(p.merchant || p.memo || '')} · ${won(p.amount)}${p.months > 1 ? ` (${p.months}개월 할부, 회차마다 같은 비율)` : ''}</p>
+    <label class="label">얼마 받아요?</label>
+    <div class="seg" id="rb-seg"><button type="button" aria-pressed="${!rbPart}" onclick="rbSet(false, ${p.id})">전부</button><button type="button" aria-pressed="${rbPart}" onclick="rbSet(true, ${p.id})">일부만</button></div>
+    <div id="rb-amt-box" ${rbPart ? '' : 'hidden'} style="margin-top:10px">${moneyInput('rb-amt', rbPart ? comma(p.reimbursed_amount) : '')}</div>
+    <label class="label" for="rb-who">누가 줘요?</label>
+    <div class="pick" id="rb-pick">${who.map(w => `<button type="button" class="${w === by ? 'sel' : ''}" onclick="rbWho('${w}')">${w}</button>`).join('')}</div>
+    <input class="input" id="rb-who" value="${esc(by)}" placeholder="직접 쓰기" style="margin-top:8px" oninput="rbWho(null)">
+    <label class="check"><input type="checkbox" id="rb-got" ${p.reimbursed_received ? 'checked' : ''}> 이미 받았어요</label>
+    <div class="tip" id="rb-sum" style="margin-top:14px"></div>
     <div class="err" id="rb-err"></div>
-    ${p.months > 1 ? '' : `<p class="hint" style="margin-top:16px">${esc(p.merchant || '이 가게')}에서 ${won(p.amount)}이 다음에 또 결제되면</p>`}
-    ${p.months > 1
-      ? `<button class="btn" onclick="setReimbursed(${p.id}, true, false)">표시하기</button>`
-      : `<button class="btn" onclick="setReimbursed(${p.id}, true, true)">다음 결제도 자동으로 표시</button>
-         <button class="btn quiet" onclick="setReimbursed(${p.id}, true, false)">이번 결제만 표시</button>`}
+    <div id="rb-btns"></div>
+    ${p.reimbursed ? `<button class="btn quiet" onclick="setReimbursed(${p.id}, false)">받을 돈에서 빼기</button>` : ''}
   `);
+  document.getElementById('rb-amt').addEventListener('input', () => rbSum(p.id));
+  rbSum(p.id);
+}
+function rbWho(w) {
+  if (w !== null) document.getElementById('rb-who').value = w;
+  const v = document.getElementById('rb-who').value.trim();
+  document.querySelectorAll('#rb-pick button').forEach(b => b.classList.toggle('sel', b.textContent === v));
+}
+function rbSet(part, pid) {
+  rbPart = part;
+  document.querySelectorAll('#rb-seg button').forEach((b, i) => b.setAttribute('aria-pressed', String(i === 1 ? part : !part)));
+  document.getElementById('rb-amt-box').hidden = !part;
+  if (part) document.getElementById('rb-amt').focus();
+  rbSum(pid);
+}
+function rbAmount(p) {
+  if (!rbPart) return null;
+  const v = parseInt((document.getElementById('rb-amt').value || '').replace(/[^0-9]/g, ''), 10);
+  return Number.isFinite(v) && v > 0 ? Math.min(v, p.amount) : 0;
+}
+function rbSum(pid) {
+  const p = payments.find(x => x.id === pid); if (!p) return;
+  const amt = rbAmount(p), back = amt === null ? p.amount : amt;
+  document.getElementById('rb-sum').innerHTML = `<b>내가 쓴 돈은 ${won(p.amount - back)}으로 계산돼요</b>카드값은 그대로 ${won(p.amount)} 나가요.`;
+  const once = `<button class="btn" onclick="setReimbursed(${p.id}, true, false)">저장</button>`;
+  document.getElementById('rb-btns').innerHTML = amt !== null || p.months > 1 || p.reimbursed ? once
+    : `<p class="hint" style="margin-top:16px">${esc(p.merchant || '이 가게')}에서 ${won(p.amount)}이 다음에 또 결제되면</p>
+       <button class="btn" onclick="setReimbursed(${p.id}, true, true)">다음 결제도 자동으로 표시</button>
+       <button class="btn quiet" onclick="setReimbursed(${p.id}, true, false)">이번 결제만 표시</button>`;
 }
 async function setReimbursed(pid, on, rule) {
   const p = payments.find(x => x.id === pid); if (!p) return;
+  const err = t => { const e = document.getElementById('rb-err') || document.getElementById('item-err'); if (e) e.textContent = t; };
   const by = on ? ((document.getElementById('rb-who') || {}).value || '').trim() || null : null;
-  const err = t => { const e = document.getElementById(on ? 'rb-err' : 'item-err'); if (e) e.textContent = t; };
+  const amt = on ? rbAmount(p) : null;
+  if (on && amt === 0) { err('받을 금액을 적어 주세요.'); return; }
+  const got = on ? !!(document.getElementById('rb-got') || {}).checked : false;
+  const patch = { reimbursed: on, reimbursed_by: by, reimbursed_amount: amt !== null && amt < p.amount ? amt : null, reimbursed_received: got };
   let ids = [pid];
   if (on && rule) {
     const key = normName(p.merchant);
@@ -1206,11 +1268,11 @@ async function setReimbursed(pid, on, rule) {
     const key = normName(p.merchant);
     await db.from('reimburse_rules').delete().eq('card_id', p.card_id).eq('merchant_key', key).eq('amount', p.amount);
   }
-  const { error } = await db.from('payments').update({ reimbursed: on, reimbursed_by: by }).in('id', ids);
+  const { error } = await db.from('payments').update(patch).in('id', ids);
   if (error) { console.error(error); err('저장하지 못했어요. 다시 눌러 주세요.'); return; }
-  payments.forEach(x => { if (ids.includes(x.id)) { x.reimbursed = on; x.reimbursed_by = by; } });
-  render();
-  toast(!on ? '돌려받는 결제에서 뺐어요' : ids.length > 1 ? `${ids.length}건을 돌려받는 결제로 표시했어요` : rule ? '다음 결제부터도 자동으로 표시해요' : '돌려받는 결제로 표시했어요');
+  payments.forEach(x => { if (ids.includes(x.id)) Object.assign(x, patch); });
+  saveCache(); render();
+  toast(!on ? '받을 돈에서 뺐어요' : ids.length > 1 ? `${ids.length}건을 받을 돈으로 표시했어요` : rule ? '다음 결제부터도 자동으로 표시해요' : '받을 돈으로 표시했어요');
   openCard(p.card_id);
 }
 
@@ -1456,7 +1518,7 @@ function renderPlan() {
   p.cards.forEach(({ c, m }) => {
     html += `<button class="pl child" onclick="openCard('${c.id}')">
       <span class="n" style="color:${BRAND[c.id]}">${esc(c.name)}</span><span class="v num">${m.budget ? won(m.budget) : '정하기'}</span>
-      <span class="s">${m.inst ? `정해진 돈 ${won(m.inst)} 포함 · ` : ''}지금까지 ${won(m.total)}</span>
+      <span class="s">${m.inst ? `고정 지출 ${won(m.inst)} 포함 · ` : ''}지금까지 ${won(m.total)}</span>
     </button>`;
   });
 
