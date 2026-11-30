@@ -254,6 +254,8 @@
   body:not(.authed) #app, body:not(.authed) .dock { display: none; }
 
   @media (prefers-reduced-motion: reduce) { .sheet, .scrim, .toast { transition: none; } }
+  .load-fail { padding: 48px 0 24px; text-align: center; color: var(--ink-2); line-height: 1.6; }
+  .load-fail button { margin-top: 16px; padding: 12px 22px; border: 0; border-radius: 12px; background: var(--ink); color: #fff; font: inherit; font-weight: 600; }
 </style>
 </head>
 <body>
@@ -286,7 +288,7 @@
   <button class="soon" id="soon" onclick="openSoon()" hidden></button>
   <header class="head">
     <div>
-      <h1 id="title">카드값</h1>
+      <h1 id="title"></h1>
       <p class="lead" id="lead"></p>
       <button class="back-now" id="back-now" onclick="goCurrent()" hidden>이번 달로 돌아가기</button>
     </div>
@@ -299,6 +301,10 @@
   <div class="alert" id="alert" hidden></div>
   <div class="notes" id="notes"></div>
 
+  <div class="load-fail" id="load-fail" hidden>
+    <p>자료를 불러오지 못했어요.<br>인터넷 연결을 확인해 주세요.</p>
+    <button onclick="this.parentNode.hidden = true; load()">다시 불러오기</button>
+  </div>
   <section class="cards" id="cards" aria-label="카드별 남은 예산"></section>
   <section class="plan" id="plan" aria-label="급여 계획" hidden></section>
 
@@ -458,8 +464,11 @@ function payDate(cardId, bm) { return ymd(Y(bm), M(bm), card(cardId).pay_day); }
 // ---------------------------------------------------------------------
 // 불러오기
 // ---------------------------------------------------------------------
-async function load() {
+// 앱이 오래 잠들었다 깨어나면 첫 요청이 실패할 때가 있어요 (로그인 갱신 전, 인터넷 연결 전).
+// 그럴 땐 로그인을 새로 고친 뒤 몇 번 더 시도하고, 그래도 안 되면 빈 화면 대신 '다시 불러오기'를 보여줘요.
+async function load(tries = 0) {
   const seq = ++loadSeq;
+  let failed = false;
   try {
     if (!CARDS.length) {
       const { data, error } = await db.from('cards').select('*').order('sort');
@@ -493,10 +502,21 @@ async function load() {
     bills = {}; (bl.error ? [] : bl.data).forEach(b => { if (b.card_id && b.bill_month) bills[b.card_id + '|' + b.bill_month] = b; });
   } catch (e) {
     console.error(e);
-    if (seq === loadSeq) toast('자료를 불러오지 못했어요. 인터넷 연결을 확인해 주세요');
+    failed = true;
   }
-  if (seq === loadSeq) { render(); openPendingPay(); }
+  if (seq !== loadSeq) return;
+  if (failed && tries < 3) {
+    try { await db.auth.refreshSession(); } catch (e) { }
+    await new Promise(r => setTimeout(r, 800 * (tries + 1)));
+    if (seq === loadSeq) load(tries + 1);
+    return;
+  }
+  const empty = !CARDS.length || viewBM === null;
+  document.getElementById('load-fail').hidden = !(failed && empty);
+  if (failed && !empty) toast('자료를 불러오지 못했어요. 인터넷 연결을 확인해 주세요');
+  render(); openPendingPay();
 }
+window.addEventListener('online', () => { if (!document.getElementById('load-fail').hidden) load(); });
 
 
 // ---------------------------------------------------------------------
