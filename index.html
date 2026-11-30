@@ -60,7 +60,8 @@
 
   /* 곧 빠져나갈 돈 */
   .soon { display: flex; width: 100%; align-items: center; gap: 12px; margin: 0 0 26px; padding: 14px 16px; border-radius: 14px; background: var(--ink); color: #fff; text-align: left; }
-  .soon .k { font-size: 14px; font-weight: 600; }
+  .soon .k { font-size: 16px; font-weight: 600; }
+  .soon .chev { margin-left: auto; }
   .soon .when { font-size: 12.5px; color: #b9bbc0; }
   .soon .v { margin-left: auto; font-size: 18px; font-weight: 700; }
   .soon .chev { color: #8d9096; font-size: 18px; }
@@ -82,7 +83,10 @@
   .loan-bar { grid-column: 1 / -1; display: block; height: 6px; margin-top: 8px; border-radius: 3px; background: var(--rule); overflow: hidden; }
   .loan-bar i { display: block; height: 100%; background: var(--ink); border-radius: 3px; }
   .notes:empty { display: none; }
-  .notes { display: grid; gap: 8px; margin: 0 0 18px; }
+  .note.one { display: flex; justify-content: space-between; align-items: center; gap: 12px; font-size: 14.5px; }
+  .note.one b { display: inline; font-size: 14.5px; margin: 0; }
+  .note.one .dd { font-size: 13.5px; font-weight: 600; color: var(--ink-2); flex: none; }
+  .notes { display: grid; gap: 8px; margin: 20px 0 4px; }
   .note { display: block; width: 100%; text-align: left; padding: 12px 14px 12px 16px; border-radius: 12px; background: #fff; border: 1px solid var(--rule); border-left: 4px solid var(--c); font-size: 13.5px; color: var(--ink-2); }
   .note b { display: block; color: var(--ink); font-size: 14.5px; margin-bottom: 1px; }
   .note.warn { display: flex; align-items: flex-start; padding: 0; }
@@ -126,6 +130,11 @@
   .sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 41; max-width: 460px; margin: 0 auto; max-height: 82vh; max-height: 82dvh; overflow-y: auto; overscroll-behavior: contain; background: var(--sheet); border-radius: 22px 22px 0 0; padding: 0 20px calc(22px + env(safe-area-inset-bottom)); transform: translateY(105%); transition: transform .28s cubic-bezier(.2,.8,.2,1); }
   .sheet-top { position: sticky; top: 0; z-index: 2; background: var(--sheet); margin: 0 -20px 4px; padding: 10px 20px 6px; display: flex; justify-content: flex-end; touch-action: none; }
   .sheet-top .grip { position: absolute; left: 50%; top: 10px; margin: 0 0 0 -18px; }
+  .sheet-top { gap: 8px; }
+  .more { position: absolute; right: 20px; top: 52px; min-width: 210px; background: #fff; border-radius: 14px; box-shadow: 0 8px 28px rgba(0,0,0,.16); padding: 6px; z-index: 5; display: grid; }
+  .more button { text-align: left; height: 46px; padding: 0 14px; border-radius: 10px; font-size: 15px; }
+  .more button:active { background: var(--track); }
+  .more button.danger { color: #c0261a; }
   .sheet-x { width: 36px; height: 36px; border-radius: 50%; background: var(--track); color: var(--ink-2); font-size: 15px; display: flex; align-items: center; justify-content: center; }
   .sheet.on { transform: none; }
   .grip { width: 36px; height: 4px; border-radius: 2px; background: var(--rule); }
@@ -169,7 +178,9 @@
   #auth { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 24px; }
   #auth form { width: 100%; max-width: 360px; }
   #auth h1 { margin: 0 0 4px; font-size: 28px; letter-spacing: -0.03em; }
-  body.authed #auth { display: none; }
+  body.authed #auth, body.booting #auth { display: none; }
+  #boot { display: none; }
+  body.booting:not(.authed) #boot { display: flex; min-height: 100vh; align-items: center; justify-content: center; }
   body:not(.authed) #app, body:not(.authed) .dock { display: none; }
 
   @media (prefers-reduced-motion: reduce) { .sheet, .scrim, .toast { transition: none; } }
@@ -177,6 +188,11 @@
 </head>
 <body>
 
+<div id="boot" aria-label="가계부 여는 중"><svg width="72" height="72" viewBox="0 0 108 108" aria-hidden="true"><path fill="#F2B233" d="M47,43 C36,46 29,58 29,69 C29,80 39,85 54,85 C69,85 79,80 79,69 C79,58 72,46 61,43 Z"/><path fill="#F2B233" d="M42,27 C45,31 49,32 51,30 C53,33 57,33 58,30 C60,32 64,31 66,27 L61,40 L47,40 Z"/><rect x="45" y="39" width="18" height="5.5" rx="2.75" fill="#9A6412"/><path fill="none" stroke="#9A6412" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" d="M44,57 L48.5,75 L54,62 L59.5,75 L64,57"/><path stroke="#9A6412" stroke-width="2.6" stroke-linecap="round" d="M42,64 H66"/></svg></div>
+<script>
+  // 로그인 정보가 저장돼 있으면 로그인 화면을 보여주지 않고 기다려요 (확인되면 바로 홈)
+  try { if (Object.keys(localStorage).some(k => /^sb-.*-auth-token$/.test(k))) document.body.classList.add('booting'); } catch (e) { }
+</script>
 <section id="auth">
   <form id="auth-form" autocomplete="on">
     <h1>가계부</h1>
@@ -199,9 +215,9 @@
   <button class="soon" id="soon" onclick="openSoon()" hidden></button>
   <header class="head">
     <div>
-      <h1 id="title">다음 결제</h1>
+      <h1 id="title">카드값</h1>
       <p class="lead" id="lead"></p>
-      <button class="back-now" id="back-now" onclick="goCurrent()" hidden>다음 결제로 돌아가기</button>
+      <button class="back-now" id="back-now" onclick="goCurrent()" hidden>이번 달로 돌아가기</button>
     </div>
     <div class="months">
       <button onclick="moveMonth(-1)" aria-label="이전 달">‹</button>
@@ -450,21 +466,15 @@ function render() {
   const cur = currentBillMonth();
   const sal = salaryDate(viewBM);
   const title = document.getElementById('title'), lead = document.getElementById('lead');
-  if (viewBM === cur) {
-    title.textContent = '다음 결제';
-    lead.textContent = `${mdKo(sal)}(${dow(sal)}) 급여로 18·20일에 내요.`;
-  } else if (viewBM < cur) {
-    title.textContent = `${M(viewBM)}월 결제`;
-    lead.textContent = today() > payDate('lotte', viewBM) ? `${M(viewBM)}월 18일과 20일에 빠져나갔어요.` : `${M(viewBM)}월 18일과 20일에 빠져나가요.`;
-  } else {
-    title.textContent = `${M(viewBM)}월 결제`;
-    lead.textContent = `${mdKo(sal)}(${dow(sal)}) 급여로 낼 돈이에요. 지금은 할부만 잡혀 있어요.`;
-  }
+  // 지출 탭: 제목 하나만. 언제 내는지는 급여일 앞두고 위쪽 띠에서 보여줘요
+  title.textContent = `${M(viewBM)}월 카드값`;
+  lead.textContent = '';
   document.getElementById('back-now').hidden = viewBM === cur;
   if (tab === 'plan') {
     title.textContent = `${M(viewBM)}월 급여 계획`;
     lead.textContent = `${mdKo(sal)}(${dow(sal)}) 급여로 ${M(viewBM)}월 카드값을 내요.`;
   }
+  lead.hidden = !lead.textContent;
   document.getElementById('cards').hidden = tab !== 'spend';
   document.getElementById('plan').hidden = tab !== 'plan';
 
@@ -492,8 +502,8 @@ function renderNotes(cur) {
     const m = monthOf(c.id, cur);
     if (!m.budget) return;
     const pct = Math.floor(m.mine / m.budget * 100);
-    if (pct >= 100) out.push(`<button class="note" style="--c:${BRAND[c.id]}" onclick="openCard('${c.id}')"><b>${esc(c.name)} 예산을 넘었어요</b>${won(m.mine - m.budget)} 초과 · 예산 ${won(m.budget)}</button>`);
-    else if (pct >= 80) out.push(`<button class="note" style="--c:${BRAND[c.id]}" onclick="openCard('${c.id}')"><b>${esc(c.name)} 예산 ${pct}% 썼어요</b>${won(m.left)} 남았어요 · ${whenText(c)}</button>`);
+    const dday = `D-${Math.max(0, diffDays(today(), cycleOf(c.id, cur).end) + 1)}`;
+    if (pct >= 80) out.push(`<button class="note one" style="--c:${BRAND[c.id]}" onclick="openCard('${c.id}')"><span><b>${esc(c.name)} 예산 ${pct >= 100 ? '초과' : pct + '% 사용'}</b> · ${pct >= 100 ? won(m.mine - m.budget) + ' 넘음' : won(m.left) + ' 남음'}</span><span class="dd">${dday}</span></button>`);
   });
   const seen = seenInst(), since = addDays(today(), -14);
   payments.filter(p => p.months > 1 && p.amount > 0 && !p.reimbursed && kstDate(p.paid_at) >= since && !seen.includes(p.id)).forEach(p => {
@@ -556,20 +566,22 @@ function renderSoon(cur) {
   if (viewBM !== cur || !d) { box.hidden = true; return; }
   box.hidden = false;
   const days = [...new Set(d.items.map(x => x.c.pay_day))].sort((a, b) => a - b).join('·');
-  box.innerHTML = `<span><span class="k">이번 결제</span><br><span class="when">${M(d.bm)}월 ${days}일</span></span><span class="v num">${won(d.total)}</span><span class="chev" aria-hidden="true">›</span>`;
+  const sal = salaryDate(d.bm), paid = today() >= sal;
+  const dates = [...new Set(d.items.map(x => payDate(x.c.id, d.bm)))].sort().map(x => `${Number(x.slice(5, 7))}/${Number(x.slice(8))}`).join('·');
+  box.innerHTML = `<span><span class="when">${paid ? `${dates}에 나가요` : `${Number(sal.slice(5, 7))}/${Number(sal.slice(8))}(${dow(sal)}) 급여 들어오면`}</span><br><span class="k">${M(d.bm)}월 카드값 <span class="num">${won(d.total)}</span>${paid ? '' : '이 나가요'}</span></span><span class="chev" aria-hidden="true">›</span>`;
 }
 function openSoon() {
   const d = soonData(); if (!d) return;
   const sal = salaryDate(d.bm);
   openSheet(`
-    <h3 id="sheet-title" tabindex="-1">이번 결제</h3>
-    <p class="lead">${mdKo(sal)}(${dow(sal)}) 급여가 들어오면 바로 나가요.</p>
-    <div class="sheet-amount num">${won(d.total)}</div>
-    <ul class="pay-list">${d.items.map(x => `<li><span class="d">${x.c.pay_day}일</span><span>${esc(x.c.name)}<span class="acct">${esc(x.c.account || '')}${x.sure ? ' · 카드사 청구액' : ' · 기록 기준'}</span></span><span class="v num">${won(x.v)}</span></li>`).join('')}</ul>
+    <p class="lead" style="margin:0 0 2px">${mdKo(sal)}(${dow(sal)}) 급여로 내요</p>
+    <h3 id="sheet-title" tabindex="-1">${M(d.bm)}월 카드값 <span class="num">${won(d.total)}</span></h3>
+    <ul class="pay-list" style="margin-top:12px">${d.items.map(x => { const cy = cycleOf(x.c.id, d.bm), pd = payDate(x.c.id, d.bm);
+      return `<li><span class="d">${Number(pd.slice(5, 7))}/${Number(pd.slice(8))}</span><span>${esc(x.c.name)}<span class="acct">${Number(cy.start.slice(5, 7))}/${Number(cy.start.slice(8))} ~ ${Number(cy.end.slice(5, 7))}/${Number(cy.end.slice(8))} 사용분 · ${x.sure ? '카드사 청구액' : '기록 기준'}</span></span><span class="v num">${won(x.v)}</span></li>`; }).join('')}</ul>
     ${(() => { const p = planOf(d.bm); if (!p.sal.amount) return ''; const left = p.sal.amount - p.setAside - d.total;
       return `<ul class="pay-list" style="margin-top:22px">
         <li><span class="d"></span><span>급여</span><span class="v num">${won(p.sal.amount)}</span></li>
-        <li><span class="d"></span><span>먼저 빼둘 돈</span><span class="v num">−${won(p.setAside)}</span></li>
+        <li><span class="d"></span><span>미리 빼둘 돈</span><span class="v num">−${won(p.setAside)}</span></li>
         <li><span class="d"></span><span>카드값</span><span class="v num">−${won(d.total)}</span></li>
         <li><span class="d"></span><span><b>남는 돈</b></span><span class="v num"><b>${won(left)}</b></span></li></ul>
         ${left > 0 ? `<p class="hint">${won(left)}은 추가로 저축할 수 있어요.</p>` : `<p class="hint">${won(-left)} 모자라요. 다음 달 예산을 조금 줄여 보세요.</p>`}`; })()}
@@ -651,10 +663,13 @@ async function dismissReview(id) {
 let lastFocus = null;
 // 시트: ✕ 버튼, 폰 뒤로 가기, 손잡이 아래로 쓸기로 닫혀요
 let sheetOpen = false, sheetHistory = false;
-function openSheet(html, focusSel) {
+// menu: [{label, act: 'js 코드', danger}] → ✕ 옆 ⋯ 버튼 안에 넣어요 (자주 안 쓰는 것들)
+function openSheet(html, focusSel, menu) {
   const sheet = document.getElementById('sheet');
   if (!sheetOpen) lastFocus = document.activeElement;
-  sheet.innerHTML = `<div class="sheet-top" id="sheet-top"><span class="grip"></span><button class="sheet-x" onclick="closeSheet()" aria-label="닫기">✕</button></div>${html}`;
+  const more = menu && menu.length ? `<button class="sheet-x" onclick="toggleMore(event)" aria-label="더보기" aria-expanded="false" id="more-btn">⋯</button>
+    <div class="more" id="more" hidden>${menu.map(m => `<button class="${m.danger ? 'danger' : ''}" onclick="${m.act}">${esc(m.label)}</button>`).join('')}</div>` : '';
+  sheet.innerHTML = `<div class="sheet-top" id="sheet-top"><span class="grip"></span>${more}<button class="sheet-x" onclick="closeSheet()" aria-label="닫기">✕</button></div>${html}`;
   sheet.scrollTop = 0;
   document.getElementById('scrim').classList.add('on');
   sheet.classList.add('on');
@@ -663,6 +678,12 @@ function openSheet(html, focusSel) {
   bindSwipe(document.getElementById('sheet-top'));
   setTimeout(() => { const el = focusSel && sheet.querySelector(focusSel); (el || sheet.querySelector('h3'))?.focus?.({ preventScroll: true }); }, 220);
 }
+function toggleMore(ev) {
+  ev.stopPropagation();
+  const m = document.getElementById('more'), b = document.getElementById('more-btn');
+  m.hidden = !m.hidden; b.setAttribute('aria-expanded', String(!m.hidden));
+}
+document.addEventListener('click', ev => { const m = document.getElementById('more'); if (m && !m.hidden && !m.contains(ev.target)) m.hidden = true; });
 function closeSheet(fromBack) {
   if (!sheetOpen) return;
   sheetOpen = false;
@@ -757,10 +778,16 @@ function openItem(pid) {
   const p = payments.find(x => x.id === pid);
   if (!p) return;
   const c = card(p.card_id);
-  const how = p.source === 'notification' ? '결제 알림으로 기록됨' : p.source === 'statement' ? '명세서에서 가져옴' : '직접 기록함';
+  const how = p.source === 'statement' ? ' · 명세서' : p.source === 'manual' ? ' · 직접 기록' : '';   // 알림으로 들어온 건 따로 안 적어요
+  const d = kstDate(p.paid_at);
+  const menu = [];
+  if (p.amount > 0) menu.push(p.reimbursed
+    ? { label: '돌려받지 않는 결제로 되돌리기', act: `setReimbursed(${p.id}, false)` }
+    : { label: '돌려받는 결제로 표시', act: `openReimburse(${p.id})` });
+  menu.push({ label: '이 내역 지우기', act: `deleteItem(${p.id}, this)`, danger: true });
   openSheet(`
     <h3 id="sheet-title" tabindex="-1">${esc(p.merchant || p.memo || '내역')}</h3>
-    <p class="lead">${esc(c.name)}, ${mdKo(kstDate(p.paid_at))}, ${how}</p>
+    <p class="lead">${esc(c.name)} · ${mdKo(d)} (${dow(d)})${how}</p>
     <div class="sheet-amount num">${p.amount < 0 ? '−' + won(-p.amount) : won(p.amount)}</div>
     ${p.months > 1 ? `<p class="hint" style="margin-top:-4px">${p.months}개월 할부</p>` : ''}
     ${(() => { const ln = cancelLinks[p.id]; if (!ln) return '';
@@ -768,16 +795,12 @@ function openItem(pid) {
       return p.amount < 0
         ? `<div class="tip" style="margin-top:6px"><b>${mdKo(kstDate(ln.paid_at))} 결제의 취소예요</b>${esc(ln.memo || ln.merchant || '')} ${won(ln.amount)}</div>`
         : `<div class="tip" style="margin-top:6px"><b>${mdKo(kstDate(ln.paid_at))}에 ${-ln.amount < p.amount ? won(-ln.amount) + ' 부분 ' : ''}취소됐어요</b>${M(bm)}월 카드값에서 ${won(-ln.amount)} 돌려받아요.</div>`; })()}
-    ${p.amount > 0 ? (p.reimbursed
-      ? `<div class="tip" style="margin-top:6px"><b>돌려받는 결제예요${p.reimbursed_by ? ` · ${esc(p.reimbursed_by)}` : ''}</b>카드값엔 들어가지만 내 지출과 예산에서는 빠져요.</div>
-         <button class="btn quiet" onclick="setReimbursed(${p.id}, false)">돌려받지 않는 결제로 되돌리기</button>`
-      : `<button class="btn quiet" onclick="openReimburse(${p.id})">돌려받는 결제로 표시</button>`) : ''}
+    ${p.amount > 0 && p.reimbursed ? `<div class="tip" style="margin-top:6px"><b>돌려받는 결제예요${p.reimbursed_by ? ` · ${esc(p.reimbursed_by)}` : ''}</b>카드값엔 들어가지만 내 지출과 예산에서는 빠져요.</div>` : ''}
     <label class="label" for="memo-input">메모</label>
     <input class="input" id="memo-input" value="${esc(p.memo || '')}" placeholder="무엇을 샀는지 적어 두기">
     <div class="err" id="item-err"></div>
     <button class="btn" onclick="saveMemo(${p.id})">메모 저장</button>
-    <button class="btn quiet" id="del-btn" onclick="deleteItem(${p.id}, this)">이 내역 지우기</button>
-  `);
+  `, null, menu);
 }
 // 돌려받는 결제: 누가 돌려주는지 → 같은 가게·같은 금액의 다음 결제도 자동으로 할지 물어봐요
 function openReimburse(pid) {
@@ -1299,11 +1322,11 @@ function toast(msg) {
 // ---------------------------------------------------------------------
 async function isOwner() { const { data, error } = await db.rpc('is_owner'); if (error) throw error; return data === true; }
 function showAuth(msg = '') {
-  document.body.classList.remove('authed');
+  document.body.classList.remove('authed', 'booting');
   document.getElementById('auth-error').textContent = msg;
   const b = document.getElementById('auth-submit'); b.disabled = false; b.textContent = '로그인';
 }
-function enter() { document.body.classList.add('authed'); viewBM = null; load(); }
+function enter() { document.body.classList.remove('booting'); document.body.classList.add('authed'); viewBM = null; load(); }
 const SCHEMA_MSG = 'Supabase 설정에서 gagyebu 스키마를 열어 주세요. (Data API → Exposed schemas)';
 async function init() {
   try {
