@@ -786,7 +786,6 @@ function trace(x) { TRACE.push((performance.now() / 1000).toFixed(2) + ' ' + x);
 function flushTrace(tag) {
   try { db.from('client_errors').insert({ msg: 'trace:' + tag, stack: TRACE.join('\n').slice(0, 4000), ua: navigator.userAgent, where_: 'trace' }).then(() => { }, () => { }); } catch (x) { }
 }
-setTimeout(() => flushTrace('6s'), 6000);
 function reportError(e, where) {
   const msg = String(e && e.message || e), stack = String(e && e.stack || '').slice(0, 2000);
   try { db.from('client_errors').insert({ msg, stack, ua: navigator.userAgent, where_: where }).then(() => { }, () => { }); } catch (x) { }
