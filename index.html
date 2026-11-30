@@ -519,11 +519,14 @@ function funFacts(p) {
   const amt = p.months > 1 ? p.amount : p.amount;
   let kind = 'plain';
   const h = kstHour(p.paid_at);
-  if (p.reimbursed) kind = 'back';
-  else if (m.budget && m.left < 0) kind = 'over';
+  // 특정 업소: 주유소 · 병원 · 약국
+  const place = /주유|석유|오일|에너지|칼텍스|S-?OIL|페트로|충전소/i.test(merchant) ? 'fuel'
+    : /약국/.test(merchant) ? 'pharm' : /병원|의원|치과|의료|클리닉|메디/.test(merchant) ? 'hosp' : null;
+  if (m.budget && m.left < 0) kind = 'over';
   else if (p.months > 1) kind = 'inst';
   else if (same >= 2) kind = 'again';
-  else if (h < 5) kind = 'dawn';
+  else if (place) kind = place;
+  else if (h >= 22 || h < 7) kind = 'dawn';
   else if (pct !== null && pct >= 80) kind = 'high';
   else if (amt <= 3000) kind = 'small';
   else if (amt >= 100000) kind = 'big';
@@ -534,11 +537,13 @@ const ord = n => ['', '첫', '두', '세', '네', '다섯', '여섯', '일곱'][
 function funHead(f) {
   const { c, short, amt, same, h, pct, p } = f, left = won(Math.abs(f.m.left));
   return pick({
-    back: [`${short} ${amt}, 본인 돈 아니라고 해명`, `${amt} 결제… 관계자 "가족이 갚을 것"`],
+    fuel: [`${short} ${amt} 주유… 자동차 "이제 좀 살겠다"`, `기름값 ${amt} 결제… 국제 유가보다 무서운 건 내 카드값`],
+    hosp: [`${short} ${amt} 결제… "건강이 최고" 여론 확산`, `병원비 ${amt}… 지갑도 함께 진료받아`],
+    pharm: [`약국서 ${amt} 결제… "약은 약사에게, 돈은 카드에게"`, `${short} ${amt}… 쾌유를 비는 목소리 이어져`],
     over: [`${c.name} 예산 붕괴… 긴급 대책 회의 소집`, `${c.name} 예산 ${left} 초과… 시장 충격`],
     inst: [`${short} ${p.months}개월 할부… "미래의 나에게 청구서"`, `${amt} ${p.months}개월 할부 포착… "다음 달의 내가 낸다"`],
     again: [`오늘만 ${short} ${ord(same)} 번째… 관계자 "배고팠다"`, `${short} ${same}차 결제… 단골 등극 임박`],
-    dawn: [`새벽 ${h}시 ${short} 결제 포착… 목격자 "눈이 빛났다"`, `잠 안 자고 ${amt} 결제… 수면 당국 우려`],
+    dawn: [`${h >= 22 ? '밤 ' + (h - 12) : '새벽 ' + h}시 ${short} 결제 포착… 목격자 "눈이 빛났다"`, `잠 안 자고 ${amt} 결제… 수면 당국 우려`],
     high: [`${c.name} 예산 ${pct}% 돌파… 위기감 고조`, `${c.name} 예산 ${pct}%… 잔고 수비대 비상`],
     small: [`${amt} 결제… 전문가들 "아직은 지켜볼 단계"`, `${short}에서 ${amt}… 소소하지만 확실한 지출`],
     big: [`${short} ${amt} 결제… 지갑 "충격"`, `${amt} 큰손 등장… ${c.name}카드 "감사합니다"`],
@@ -548,7 +553,9 @@ function funHead(f) {
 function funLines(f) {
   const { short, same, p } = f;
   return {
-    back: ['돌려받을 사람에게는 아직 연락이 닿지 않았다. 정산 시점은 미정.', '본인 지출이 아니라는 점에서 예산 당국은 일단 안도하는 분위기다.'],
+    fuel: ['자동차 측은 "덕분에 오늘도 달릴 수 있다"며 감사를 전했다.', '주유 직후 계기판 바늘은 힘차게 위로 올라갔으나, 잔고 바늘은 반대로 움직인 것으로 확인됐다.'],
+    hosp: ['의료진은 "몸이 먼저"라며 이번 지출을 적극 지지했다.', '예산 당국도 이번 건만큼은 문제 삼지 않겠다는 입장이다. 빠른 쾌유를 빈다.'],
+    pharm: ['약사는 "식후 30분"을 강조한 것으로 알려졌다. 지갑에도 같은 처방이 내려졌다.', '본지는 독자 여러분의 빠른 회복을 기원한다.'],
     over: ['예산 측은 "선을 넘었다"며 유감을 표했다.', '긴급 회의에서는 남은 기간 배달 앱 자제 방안이 논의된 것으로 알려졌다.'],
     inst: ['본지가 다음 달의 나에게 연락했으나 "그건 그때의 내가 알아서 하겠지"라는 답만 돌아왔다.', `${p.months}개월 뒤의 나는 이번 보도에 강한 유감을 표명할 것으로 보인다.`],
     again: [`이웃 주민은 "오늘만 ${short} 소리를 ${same}번 들었다"고 증언했다.`, '냉장고 측은 "안에 먹을 게 있었다"며 서운함을 감추지 못했다.'],
@@ -579,7 +586,7 @@ function funNews(f) {
   const tick = `<span>${esc(funMeta(f))} ▪ ${esc(pick(['택배 기사님 곧 도착 예정', '지갑 측 묵묵부답', '시장 예의 주시', '현장 연결 중']))}</span>`;
   return `<div class="fun news">
     <div class="n-top"><span class="n-live">● LIVE ${f.time}</span><div class="n-sm">GAGYEBU NEWS</div><div class="n-amt num">${f.amt}</div><div class="n-sub">${esc(f.c.name)}카드 · ${esc(f.short)}</div></div>
-    <div class="n-bar"><span class="n-tag">${f.kind === 'dawn' || f.kind === 'over' ? '긴급' : '속보'}</span><span class="n-head">${esc(funHead(f))}</span></div>
+    <div class="n-bar"><span class="n-tag">${f.kind === 'dawn' || f.kind === 'over' ? '긴급' : f.kind === 'again' ? '단독' : '속보'}</span><span class="n-head">${esc(funHead(f))}</span></div>
     <div class="n-tick" aria-label="${esc(funMeta(f))}"><div>${tick}${tick}</div></div>
     <div class="n-form"><label>기자 한마디 (메모)${MEMO_IN('', '무엇을 샀는지 한 줄로')}</label>
       <button class="n-save" onclick="funSave(${f.p.id})">보도 마치기</button><button class="n-later" onclick="closeFun()">나중에 쓸게요</button></div></div>`;
@@ -609,7 +616,9 @@ function funLive(f) {
     inst: [`${f.p.months}개월 할부! 경기를 다음 달로 넘깁니다`, `할부 작전! 점수는 나눠서 들어갑니다`],
     small: [`${f.amt}, 가벼운 견제구입니다`, `${f.amt}! 점수엔 큰 영향 없어요`],
     big: [`${f.amt} 대형 홈런! 장내가 술렁입니다`, `${f.amt}! 오늘 경기 최대 득점입니다`],
-    back: [`${f.amt}, 하지만 이 점수는 돌려받는 점수입니다`, `${f.amt}! 판정 결과 우리 팀 실점 아님!`],
+    fuel: [`주유소 피트인! ${f.amt} 넣고 다시 출발합니다`, `${f.amt} 급유 완료! 차는 가득, 지갑은 텅`],
+    hosp: [`부상 치료 타임, ${f.amt}! 선수 보호가 우선입니다`, `${f.amt}, 건강을 위한 작전 타임입니다`],
+    pharm: [`약국에서 ${f.amt}! 회복에 집중하는 모습입니다`, `${f.amt}, 벤치에서 응급 처치 중입니다`],
     plain: [`${esc(f.short)}에서 ${f.amt} 결제!`, `${f.amt}! 무난한 진행입니다`],
   }[f.kind]);
   const prev = f.others.map(o => `<div class="l-prev"><b>${hhmm(o.paid_at)}</b> ${esc((o.memo || o.merchant || '').slice(0, 18))} ${won(o.amount)}</div>`).join('');
