@@ -512,16 +512,28 @@ function funFacts(p) {
   const sameDay = payments.filter(x => x.card_id === p.card_id && x.amount > 0 && kstDate(x.paid_at) === d)
     .sort((a, b) => a.paid_at < b.paid_at ? -1 : 1);
   const same = key ? sameDay.filter(x => normName(x.merchant).includes(key) || key.includes(normName(x.merchant))).length : 1;
-  const pct = m.budget ? Math.round(m.mine / m.budget * 100) : null;
-  const dday = Math.max(0, diffDays(today(), cycleOf(p.card_id, bm).end) + 1);
+  return funBuild({ p, c, m, d, h: kstHour(p.paid_at), same,
+    pct: m.budget ? Math.round(m.mine / m.budget * 100) : null,
+    dday: Math.max(0, diffDays(today(), cycleOf(p.card_id, bm).end) + 1),
+    others: sameDay.filter(x => x.id !== p.id).slice(-2).reverse() });
+}
+// 앱이 결제 직후 서버에서 받은 숫자를 그대로 넘겨줘요 → 가계부 데이터를 다 불러오기 전에 바로 띄워요
+function funFactsApp(x) {
+  const at = x.at || new Date().toISOString();
+  const p = { id: x.pay_id, card_id: x.card_id, paid_at: at, amount: Math.abs(x.amount), merchant: x.merchant, months: x.months || 1 };
+  return funBuild({ p, c: { name: x.card || '' }, m: { budget: x.budget || 0, left: x.left || 0, mine: x.mine || 0 },
+    d: kstDate(at), h: kstHour(at), same: x.same_today || 1, pct: x.budget ? Number(x.pct) : null,
+    dday: x.dday ?? 0, others: x.others || [] });
+}
+function funBuild(f) {
+  const { p, c, m, h, same, pct } = f, d = f.d;
   const merchant = (p.merchant || c.name + '카드').replace(/_/g, ' ').trim();
   const short = merchant.split(/[ (]/)[0] || merchant;
-  const amt = p.months > 1 ? p.amount : p.amount;
-  let kind = 'plain';
-  const h = kstHour(p.paid_at);
+  const amt = p.amount;
   // 특정 업소: 주유소 · 병원 · 약국
   const place = /주유|석유|오일|에너지|칼텍스|S-?OIL|페트로|충전소/i.test(merchant) ? 'fuel'
     : /약국/.test(merchant) ? 'pharm' : /병원|의원|치과|의료|클리닉|메디/.test(merchant) ? 'hosp' : null;
+  let kind = 'plain';
   if (m.budget && m.left < 0) kind = 'over';
   else if (p.months > 1) kind = 'inst';
   else if (same >= 2) kind = 'again';
@@ -530,8 +542,8 @@ function funFacts(p) {
   else if (pct !== null && pct >= 80) kind = 'high';
   else if (amt <= 3000) kind = 'small';
   else if (amt >= 100000) kind = 'big';
-  return { p, c, m, bm, d, h, same, pct, dday, merchant, short, amt: won(amt), kind, time: hhmm(p.paid_at),
-    others: sameDay.filter(x => x.id !== p.id).slice(-2).reverse(), date: `${Y(Number(d.slice(0, 4) + d.slice(5, 7)))}년 ${Number(d.slice(5, 7))}월 ${Number(d.slice(8))}일 (${dow(d)})` };
+  return { ...f, merchant, short, amt: won(amt), kind, time: hhmm(p.paid_at),
+    date: `${d.slice(0, 4)}년 ${Number(d.slice(5, 7))}월 ${Number(d.slice(8))}일 (${dow(d)})` };
 }
 const ord = n => ['', '첫', '두', '세', '네', '다섯', '여섯', '일곱'][n] || n;
 function funHead(f) {
@@ -632,12 +644,16 @@ function funLive(f) {
       <button class="l-save" onclick="funSave(${f.p.id})">중계 끝</button><button class="l-later" onclick="closeFun()">나중에 쓸게요</button></div></div>`;
 }
 let funOpen = false;
-function openFun(pid) {
-  const p = payments.find(x => x.id === pid); if (!p) return;
-  const f = funFacts(p), box = document.getElementById('fun');
+function openFun(pid, fromApp) {
+  let f;
+  if (fromApp) f = funFactsApp(fromApp);
+  else { const p = payments.find(x => x.id === pid); if (!p) return; f = funFacts(p); }
+  const box = document.getElementById('fun');
+  if (funOpen) { box.innerHTML = ''; } 
   box.innerHTML = pick([funNews, funPaper, funLive])(f);
+  if (fromApp) pendingPay = null;   // 데이터가 다 오면 또 열지 않게
+  if (!funOpen) history.pushState({ fun: true }, '');
   box.hidden = false; funOpen = true;
-  history.pushState({ fun: true }, '');
 }
 function closeFun(fromBack) {
   if (!funOpen) return;
@@ -654,6 +670,14 @@ async function funSave(pid) {
   }
   closeFun(); render(); toast(memo ? '메모를 저장했어요' : '보도를 마쳤어요');
 }
+
+window.openFunApp = data => { try { openFun(data.pay_id, data); } catch (e) { console.error(e); } };
+(() => {
+  const m = /^#fun=(.+)$/.exec(location.hash);
+  if (!m) return;
+  history.replaceState(null, '', location.pathname);
+  try { const data = JSON.parse(decodeURIComponent(m[1])); setTimeout(() => window.openFunApp(data), 0); } catch (e) { console.error(e); }
+})();
 
 // 가계부 앱 안에서 열렸을 때만 '수집기 설정' 버튼
 if (window.GagyebuApp) document.getElementById('app-settings').hidden = false;
