@@ -47,6 +47,7 @@
   .row { display: block; width: 100%; text-align: left; padding: 18px 0 20px; border-bottom: 1px solid var(--rule); }
   .row-top { display: flex; justify-content: space-between; align-items: baseline; }
   .row-name { font-size: 15px; font-weight: 600; }
+  .bm-tag { margin-left: 8px; padding: 1px 8px; border-radius: 999px; background: var(--track); color: var(--ink-2); font-size: 12px; font-weight: 600; vertical-align: 2px; }
   .row-when { font-size: 13px; color: var(--ink-2); }
   .row-amount { margin: 4px 0 10px; font-size: 32px; font-weight: 700; line-height: 1.15; display: flex; align-items: baseline; gap: 8px; }
   .row-amount small { font-size: 15px; font-weight: 600; }
@@ -324,6 +325,10 @@ const tint = (id, pct) => `color-mix(in srgb, ${BRAND[id]} ${pct}%, #ffffff)`;
 // 상태
 // ---------------------------------------------------------------------
 let viewBM = null;
+// 카드마다 사용 기간이 달라서(농협 5일, 삼성 6일, 롯데 7일) 카드별로 자기 날짜에 다음 달로 넘어가요.
+// 화면 제목 달(viewBM)은 롯데 기준, 각 카드 줄은 그 카드의 지금 달에서 같은 만큼 앞뒤로.
+const bmDiff = (a, b) => (Y(a) - Y(b)) * 12 + (M(a) - M(b));
+function cardBM(id) { return addMonths(billMonthOf(id, today()), bmDiff(viewBM, currentBillMonth())); }
 let payments = [];
 let budgets = [];
 let status = null;
@@ -467,7 +472,7 @@ function render() {
   const sal = salaryDate(viewBM);
   const title = document.getElementById('title'), lead = document.getElementById('lead');
   // 지출 탭: 제목 하나만. 언제 내는지는 급여일 앞두고 위쪽 띠에서 보여줘요
-  title.textContent = `${M(viewBM)}월 카드값`;
+  title.textContent = `${M(viewBM)}월 예산`;
   lead.textContent = '';
   document.getElementById('back-now').hidden = viewBM === cur;
   if (tab === 'plan') {
@@ -478,7 +483,7 @@ function render() {
   document.getElementById('cards').hidden = tab !== 'spend';
   document.getElementById('plan').hidden = tab !== 'plan';
 
-  document.getElementById('cards').innerHTML = CARDS.map(c => rowHtml(c, monthOf(c.id, viewBM))).join('');
+  document.getElementById('cards').innerHTML = CARDS.map(c => rowHtml(c, monthOf(c.id, cardBM(c.id)))).join('');
   renderPlan();
   renderSoon(cur);
   if (tab !== 'spend') document.getElementById('soon').hidden = true;
@@ -499,10 +504,10 @@ function renderNotes(cur) {
   if (tab !== 'spend' || viewBM !== cur) { box.innerHTML = ''; return; }
   const out = [];
   CARDS.forEach(c => {
-    const m = monthOf(c.id, cur);
+    const bm = cardBM(c.id), m = monthOf(c.id, bm);
     if (!m.budget) return;
     const pct = Math.floor(m.mine / m.budget * 100);
-    const dday = `D-${Math.max(0, diffDays(today(), cycleOf(c.id, cur).end) + 1)}`;
+    const dday = `D-${Math.max(0, diffDays(today(), cycleOf(c.id, bm).end) + 1)}`;
     if (pct >= 80) out.push(`<button class="note one" style="--c:${BRAND[c.id]}" onclick="openCard('${c.id}')"><span><b>${esc(c.name)} 예산 ${pct >= 100 ? '초과' : pct + '% 사용'}</b> · ${pct >= 100 ? won(m.mine - m.budget) + ' 넘음' : won(m.left) + ' 남음'}</span><span class="dd">${dday}</span></button>`);
   });
   const seen = seenInst(), since = addDays(today(), -14);
@@ -524,9 +529,9 @@ function barHtml(id, m) {
 }
 
 function whenText(c) {
-  const cyc = cycleOf(c.id, viewBM), t = today();
+  const bm = cardBM(c.id), cyc = cycleOf(c.id, bm), t = today();
   if (t < cyc.start) return `${md(cyc.start)}부터`;
-  if (t > cyc.end) return t > payDate(c.id, viewBM) ? '결제 끝' : `${M(viewBM)}/${c.pay_day} 결제`;
+  if (t > cyc.end) return t > payDate(c.id, bm) ? '결제 끝' : `${M(bm)}/${c.pay_day} 결제`;
   return `${diffDays(t, cyc.end) + 1}일 남음`;
 }
 
@@ -537,7 +542,7 @@ function rowHtml(c, m) {
   else if (m.left < 0) amount = `<div class="row-amount num" style="color:${color}">${comma(-m.left)}<small>원</small><span class="over-tag" style="background:${color}">초과</span></div>`;
   else amount = `<div class="row-amount num" style="color:${color}">${comma(m.left)}<small>원 남음</small></div>`;
   return `<button class="row" onclick="openCard('${c.id}')" aria-label="${esc(c.name)} 자세히">
-    <div class="row-top"><span class="row-name">${esc(c.name)}</span><span class="row-when">${whenText(c)}</span></div>
+    <div class="row-top"><span class="row-name">${esc(c.name)}${cardBM(c.id) !== viewBM ? `<span class="bm-tag">${M(cardBM(c.id))}월분</span>` : ''}</span><span class="row-when">${whenText(c)}</span></div>
     ${amount}
     ${barHtml(c.id, m)}
     <div class="row-meta num">
@@ -545,7 +550,7 @@ function rowHtml(c, m) {
       ${m.inst ? `<span>정해진 돈 <b>${won(m.inst)}</b></span>` : ''}
       <span>쓴 돈 <b>${won(m.used)}</b></span>
       ${m.back ? `<span>돌려받을 돈 <b>${won(m.back)}</b></span>` : ''}
-      ${billFor(c.id, viewBM) ? `<span>카드사 청구 <b>${won(billFor(c.id, viewBM).amount)}</b></span>` : ''}
+      ${billFor(c.id, cardBM(c.id)) ? `<span>카드사 청구 <b>${won(billFor(c.id, cardBM(c.id)).amount)}</b></span>` : ''}
     </div>
   </button>`;
 }
@@ -723,7 +728,7 @@ function formatMoney(el) {
 
 // 카드 자세히: 예산 + 내역
 function openCard(id) {
-  const c = card(id), m = monthOf(id, viewBM), cyc = cycleOf(id, viewBM), color = BRAND[id];
+  const bm = cardBM(id), c = card(id), m = monthOf(id, bm), cyc = cycleOf(id, bm), color = BRAND[id];
   const big = !m.budget ? `<div class="sheet-amount num">${won(m.mine)}<small style="font-size:15px;color:var(--ink-2);font-weight:500"> 썼어요</small></div>`
     : m.left < 0 ? `<div class="sheet-amount num" style="color:${color}">${won(-m.left)} 초과</div>`
     : `<div class="sheet-amount num" style="color:${color}">${won(m.left)} 남음</div>`;
@@ -744,7 +749,7 @@ function openCard(id) {
   }).join('');
   openSheet(`
     <h3 id="sheet-title" tabindex="-1">${esc(c.name)}</h3>
-    <p class="lead">${md(cyc.start)}부터 ${md(cyc.end)}까지 쓴 돈, ${M(viewBM)}월 ${c.pay_day}일 ${esc(c.account || '')}에서 결제</p>
+    <p class="lead">${md(cyc.start)}부터 ${md(cyc.end)}까지 쓴 돈, ${M(bm)}월 ${c.pay_day}일 ${esc(c.account || '')}에서 결제</p>
     ${big}
     ${barHtml(id, m)}
     ${m.back ? `<ul class="pay-list split-list">
@@ -752,9 +757,9 @@ function openCard(id) {
       <li><span>내 실제 지출</span><span class="v num">${won(m.mine)}</span></li>
       <li><span>돌려받을 돈</span><span class="v num">${won(m.back)}</span></li></ul>
       <p class="hint">예산은 내 실제 지출로 계산해요.</p>` : ''}
-    ${(() => { const b = billFor(id, viewBM); if (!b) return ''; const diff = b.amount - m.total;
+    ${(() => { const b = billFor(id, bm); if (!b) return ''; const diff = b.amount - m.total;
       return `<div class="tip" style="margin-top:14px"><b>카드사 청구액 ${won(b.amount)}</b>${mdKo(kstDate(b.created_at))}에 받은 결제예정금액 알림이에요. ${diff === 0 ? '기록과 똑같아요.' : `기록보다 ${won(Math.abs(diff))} ${diff < 0 ? '적어요 (할인이나 다음 달로 넘어간 결제 때문일 수 있어요)' : '많아요 (기록에 빠진 결제가 있을 수 있어요)'}.`}</div>`; })()}
-    <label class="label" for="budget-input">${M(viewBM)}월 예산</label>
+    <label class="label" for="budget-input">${M(bm)}월 예산</label>
     ${moneyInput('budget-input', m.budget ? comma(m.budget) : '')}
     <p class="hint">한 번 정하면 다음 달에도 같은 금액으로 이어져요.</p>
     <div class="err" id="budget-err"></div>
@@ -767,9 +772,10 @@ function openCard(id) {
 async function saveBudget(id) {
   const amount = num(document.getElementById('budget-input').value);
   if (amount <= 0) { document.getElementById('budget-err').textContent = '예산을 0원보다 크게 적어 주세요.'; return; }
-  const { error } = await db.from('budgets').upsert({ bill_month: viewBM, card_id: id, amount, updated_at: new Date().toISOString() });
+  const bm = cardBM(id);
+  const { error } = await db.from('budgets').upsert({ bill_month: bm, card_id: id, amount, updated_at: new Date().toISOString() });
   if (error) { console.error(error); document.getElementById('budget-err').textContent = '저장하지 못했어요. 다시 눌러 주세요.'; return; }
-  budgets = budgets.filter(b => !(b.bill_month === viewBM && b.card_id === id)).concat({ bill_month: viewBM, card_id: id, amount });
+  budgets = budgets.filter(b => !(b.bill_month === bm && b.card_id === id)).concat({ bill_month: bm, card_id: id, amount });
   closeSheet(); render(); toast(`${card(id).name} 예산을 저장했어요`);
 }
 
