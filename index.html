@@ -947,7 +947,13 @@ function soonData() {
     .filter(x => x.v !== 0)
     .sort((a, b) => a.c.pay_day - b.c.pay_day || a.c.sort - b.c.sort);
   if (!items.length) return null;
-  return { bm: prev, items, total: items.reduce((a, x) => a + x.v, 0) };
+  // 받을 돈: 카드값에는 들어가지만 가족·보험 등이 채워 주는 돈 (받았어요 / 아직)
+  items.forEach(x => {
+    x.back = 0; x.got = 0;
+    monthOf(x.c.id, prev).rows.forEach(r => { const b = backOf(r.p, r.s.amount); x.back += b; if (r.p.reimbursed_received) x.got += b; });
+  });
+  const back = items.reduce((a, x) => a + x.back, 0), got = items.reduce((a, x) => a + x.got, 0);
+  return { bm: prev, items, total: items.reduce((a, x) => a + x.v, 0), back, got };
 }
 function renderSoon(cur) {
   const box = document.getElementById('soon'), d = soonData();
@@ -965,13 +971,16 @@ function openSoon() {
     <p class="lead" style="margin:0 0 2px">${mdKo(sal)}(${dow(sal)}) 급여로 내요</p>
     <h3 id="sheet-title" tabindex="-1">${M(d.bm)}월 카드값 <span class="num">${won(d.total)}</span></h3>
     <ul class="pay-list" style="margin-top:12px">${d.items.map(x => { const cy = cycleOf(x.c.id, d.bm), pd = payDate(x.c.id, d.bm);
-      return `<li><span class="d">${Number(pd.slice(5, 7))}/${Number(pd.slice(8))}</span><span>${esc(x.c.name)}<span class="acct">${Number(cy.start.slice(5, 7))}/${Number(cy.start.slice(8))} ~ ${Number(cy.end.slice(5, 7))}/${Number(cy.end.slice(8))} 사용분 · ${x.sure ? '카드사 청구액' : '기록 기준'}</span></span><span class="v num">${won(x.v)}</span></li>`; }).join('')}</ul>
-    ${(() => { const p = planOf(d.bm); if (!p.sal.amount) return ''; const left = p.sal.amount - p.setAside - d.total;
+      return `<li><span class="d">${Number(pd.slice(5, 7))}/${Number(pd.slice(8))}</span><span>${esc(x.c.name)}<span class="acct">${Number(cy.start.slice(5, 7))}/${Number(cy.start.slice(8))} ~ ${Number(cy.end.slice(5, 7))}/${Number(cy.end.slice(8))} 사용분 · ${x.sure ? '카드사 청구액' : '기록 기준'}${x.back ? ` · 받을 돈 ${won(x.back)}` : ''}</span></span><span class="v num">${won(x.v)}</span></li>`; }).join('')}</ul>
+    ${(() => { const p = planOf(d.bm); if (!p.sal.amount) return ''; const left = p.sal.amount - p.setAside - d.total + d.back;
+      const yet = d.back - d.got;
       return `<ul class="pay-list" style="margin-top:22px">
         <li><span class="d"></span><span>급여</span><span class="v num">${won(p.sal.amount)}</span></li>
         <li><span class="d"></span><span>미리 빼둘 돈</span><span class="v num">−${won(p.setAside)}</span></li>
         <li><span class="d"></span><span>카드값</span><span class="v num">−${won(d.total)}</span></li>
+        ${d.back ? `<li><span class="d"></span><span>받을 돈<span class="acct">${d.got ? `받았어요 ${won(d.got)}` : ''}${d.got && yet ? ' · ' : ''}${yet ? `아직 ${won(yet)}` : ''}</span></span><span class="v num">+${won(d.back)}</span></li>` : ''}
         <li><span class="d"></span><span><b>남는 돈</b></span><span class="v num"><b>${won(left)}</b></span></li></ul>
+        ${yet > 0 ? `<p class="hint">아직 안 받은 ${won(yet)}까지 받으면 이렇게 남아요.</p>` : ''}
         ${left > 0 ? `<p class="hint">${won(left)}은 추가로 저축할 수 있어요.</p>` : `<p class="hint">${won(-left)} 모자라요. 다음 달 예산을 조금 줄여 보세요.</p>`}`; })()}
     <button class="btn quiet" onclick="closeSheet(); viewBM = ${d.bm}; render(); load();">내역 자세히 보기</button>
   `);
