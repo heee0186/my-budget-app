@@ -210,6 +210,7 @@
   .sheet-top { position: sticky; top: 0; z-index: 2; background: var(--sheet); margin: 0 -20px 4px; padding: 10px 20px 6px; display: flex; justify-content: flex-end; touch-action: none; }
   .sheet-top .grip { position: absolute; left: 50%; top: 10px; margin: 0 0 0 -18px; }
   .sheet-top { gap: 8px; }
+  .sheet-top .sheet-back { margin-right: auto; font-size: 26px; line-height: 1; padding-bottom: 3px; }
   .more { position: absolute; right: 20px; top: 52px; min-width: 210px; background: #fff; border-radius: 14px; box-shadow: 0 8px 28px rgba(0,0,0,.16); padding: 6px; z-index: 5; display: grid; }
   .more button { text-align: left; height: 46px; padding: 0 14px; border-radius: 10px; font-size: 15px; }
   .more button:active { background: var(--track); }
@@ -982,7 +983,7 @@ function openSoon() {
         <li><span class="d"></span><span><b>남는 돈</b></span><span class="v num"><b>${won(left)}</b></span></li></ul>
         ${yet > 0 ? `<p class="hint">아직 안 받은 ${won(yet)}까지 받으면 이렇게 남아요.</p>` : ''}
         ${left > 0 ? `<p class="hint">${won(left)}은 추가로 저축할 수 있어요.</p>` : `<p class="hint">${won(-left)} 모자라요. 다음 달 예산을 조금 줄여 보세요.</p>`}`; })()}
-    <button class="btn quiet" onclick="closeSheet(); viewBM = ${d.bm}; render(); load();">내역 자세히 보기</button>
+    <button class="btn" onclick="closeSheet(); viewBM = ${d.bm}; render(); load();">내역 자세히 보기</button>
   `);
 }
 
@@ -1061,12 +1062,16 @@ let lastFocus = null;
 // 시트: ✕ 버튼, 폰 뒤로 가기, 손잡이 아래로 쓸기로 닫혀요
 let sheetOpen = false, sheetHistory = false;
 // menu: [{label, act: 'js 코드', danger}] → ✕ 옆 ⋯ 버튼 안에 넣어요 (자주 안 쓰는 것들)
-function openSheet(html, focusSel, menu) {
+// back: 이 시트에서 '뒤로'를 누르면 돌아갈 시트 (예: 결제 상세 → 그 카드 내역). 폰 뒤로가기도 같아요
+let sheetBack = null, sheetCard = null;   // sheetCard: 이번에 시트로 열어 둔 카드 (닫으면 비워요)
+function openSheet(html, focusSel, menu, back) {
   const sheet = document.getElementById('sheet');
+  sheetBack = back || null;
   if (!sheetOpen) lastFocus = document.activeElement;
   const more = menu && menu.length ? `<button class="sheet-x" onclick="toggleMore(event)" aria-label="더보기" aria-expanded="false" id="more-btn">⋯</button>
     <div class="more" id="more" hidden>${menu.map(m => `<button class="${m.danger ? 'danger' : ''}" onclick="${m.act}">${esc(m.label)}</button>`).join('')}</div>` : '';
-  sheet.innerHTML = `<div class="sheet-top" id="sheet-top"><span class="grip"></span>${more}<button class="sheet-x" onclick="closeSheet()" aria-label="닫기">✕</button></div>${html}`;
+  const backBtn = back ? `<button class="sheet-x sheet-back" onclick="${back}" aria-label="뒤로">‹</button>` : '';
+  sheet.innerHTML = `<div class="sheet-top" id="sheet-top"><span class="grip"></span>${backBtn}${more}<button class="sheet-x" onclick="closeSheet()" aria-label="닫기">✕</button></div>${html}`;
   sheet.scrollTop = 0;
   document.getElementById('scrim').classList.add('on');
   sheet.classList.add('on');
@@ -1083,6 +1088,7 @@ function toggleMore(ev) {
 document.addEventListener('click', ev => { const m = document.getElementById('more'); if (m && !m.hidden && !m.contains(ev.target)) m.hidden = true; });
 function closeSheet(fromBack) {
   if (!sheetOpen) return;
+  sheetCard = null; sheetBack = null;
   sheetOpen = false;
   const sheet = document.getElementById('sheet');
   sheet.style.transform = '';
@@ -1092,7 +1098,11 @@ function closeSheet(fromBack) {
   sheetHistory = false;
   if (lastFocus && lastFocus.focus) lastFocus.focus({ preventScroll: true });
 }
-window.addEventListener('popstate', () => { if (sheetOpen) closeSheet(true); });
+window.addEventListener('popstate', () => {
+  if (!sheetOpen) return;
+  if (sheetBack) { history.pushState({ sheet: true }, ''); sheetHistory = true; new Function(sheetBack)(); }
+  else closeSheet(true);
+});
 function bindSwipe(handle) {
   const sheet = document.getElementById('sheet');
   let y0 = null, dy = 0;
@@ -1159,6 +1169,7 @@ function openCard(id) {
     <div class="section-h"><strong>내역</strong><span class="num">${m.rows.length}건${m.inst ? `, 고정 지출 ${won(m.inst)} 포함` : ''}</span></div>
     <div class="items">${items || '<div class="items-empty">아직 쓴 돈이 없어요</div>'}</div>
   `, m.budget ? null : '#budget-input');
+  sheetCard = id;
 }
 
 async function saveBudget(id) {
@@ -1183,6 +1194,7 @@ function openItem(pid) {
     ? { label: '받을 돈 고치기', act: `openReimburse(${p.id})` }
     : { label: '받을 돈으로 표시', act: `openReimburse(${p.id})` });
   menu.push({ label: '이 내역 지우기', act: `deleteItem(${p.id}, this)`, danger: true });
+  const back = sheetOpen && sheetCard ? `openCard('${sheetCard}')` : null;
   openSheet(`
     <h3 id="sheet-title" tabindex="-1">${esc(p.merchant || p.memo || '내역')}</h3>
     <p class="lead">${esc(c.name)} · ${mdKo(d)} (${dow(d)})${how}</p>
@@ -1198,7 +1210,7 @@ function openItem(pid) {
     <input class="input" id="memo-input" value="${esc(p.memo || '')}" placeholder="무엇을 샀는지 적어 두기">
     <div class="err" id="item-err"></div>
     <button class="btn" onclick="saveMemo(${p.id})">메모 저장</button>
-  `, null, menu);
+  `, null, menu, back);
 }
 // 받을 돈: 전부/일부만, 누가 주는지, 이미 받았는지. '전부'일 때만 같은 가게·같은 금액의 다음 결제도 자동으로 할지 물어봐요
 function backLabel(p) {
@@ -1225,7 +1237,7 @@ function openReimburse(pid) {
     <div class="err" id="rb-err"></div>
     <div id="rb-btns"></div>
     ${p.reimbursed ? `<button class="btn quiet" onclick="setReimbursed(${p.id}, false)">받을 돈에서 빼기</button>` : ''}
-  `);
+  `, null, null, `openItem(${p.id})`);
   document.getElementById('rb-amt').addEventListener('input', () => rbSum(p.id));
   rbSum(p.id);
 }
