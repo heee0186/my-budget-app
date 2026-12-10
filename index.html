@@ -193,6 +193,11 @@
   .pick.five { grid-template-columns: repeat(5, 1fr); }
   .pick.five button { font-size: 13px; padding: 0 2px; }
   .pick button.sel { background: var(--ink); border-color: var(--ink); color: #fff; }
+  .linkish { min-height: 40px; padding: 0; font-size: 13.5px; color: var(--ink-2); text-decoration: underline; text-underline-offset: 3px; }
+  .got-line { margin-top: 8px; display: flex; justify-content: space-between; align-items: center; gap: 12px; font-size: 14.5px; }
+  .pay-list .back-row { padding-top: 6px; padding-bottom: 6px; font-size: 14px; }
+  .got { flex: none; min-height: 36px; padding: 0 12px; border-radius: 999px; border: 1.5px solid var(--rule, #e2e2dd); background: #fff; font-size: 13.5px; font-weight: 600; color: var(--ink); }
+  .got.on { background: var(--ink); border-color: var(--ink); color: #fff; }
   .seg { margin-top: 8px; display: flex; padding: 4px; border-radius: 12px; background: #efefea; }
   .seg button { flex: 1; height: 42px; border-radius: 9px; font-size: 15px; color: var(--ink-2); }
   .seg button[aria-pressed="true"] { background: #fff; color: var(--ink); font-weight: 600; box-shadow: 0 1px 3px rgba(0,0,0,.1); }
@@ -295,7 +300,7 @@
     <button id="tab-plan" onclick="setTab('plan')">계획</button>
   </nav>
   <button class="banner" id="payslip" onclick="openSalary(salaryBillMonth())" hidden></button>
-  <button class="soon" id="soon" onclick="openSoon()" hidden></button>
+  <button class="soon" id="soon" onclick="soonShowGot = false; openSoon()" hidden></button>
   <header class="head">
     <div>
       <h1 id="title"></h1>
@@ -458,6 +463,26 @@ function backOf(p, amount) {
   if (!p.reimbursed) return 0;
   if (p.reimbursed_amount == null || !(p.amount > 0)) return amount;
   return Math.round(amount * Math.min(1, p.reimbursed_amount / p.amount));
+}
+// '받았어요': 한 번 결제는 결제에 한 번, 매달 받는 돈(할부·정기결제)은 달마다 따로
+const monthlyBack = p => !!p.auto || (p.months || 1) > 1;
+function gotFor(p, bm) {
+  if (!monthlyBack(p)) return !!p.reimbursed_received;
+  const src = p.auto ? items.find(i => i.id === p.item_id) : p;
+  return !!(src && (src.received_months || []).includes(bm));
+}
+async function setGot(pid, bm, on) {
+  const auto = typeof pid === 'string' && pid.startsWith('auto');
+  const p = auto ? null : payments.find(x => x.id === pid);
+  const src = auto ? items.find(i => 'auto' + i.id === pid) : p;
+  if (!src) return false;
+  let patch;
+  if (!auto && !monthlyBack(p)) patch = { reimbursed_received: on };
+  else { const ms = new Set(src.received_months || []); on ? ms.add(bm) : ms.delete(bm); patch = { received_months: [...ms].sort() }; }
+  const { error } = await db.from(auto ? 'plan_items' : 'payments').update(patch).eq('id', auto ? src.id : src.id);
+  if (error) { console.error(error); toast('저장하지 못했어요. 다시 눌러 주세요'); return false; }
+  Object.assign(src, patch); saveCache(); render();
+  return true;
 }
 function monthOf(cardId, bm) {
   const rows = [];
@@ -949,12 +974,18 @@ function soonData() {
     .sort((a, b) => a.c.pay_day - b.c.pay_day || a.c.sort - b.c.sort);
   if (!items.length) return null;
   // 받을 돈: 카드값에는 들어가지만 가족·보험 등이 채워 주는 돈 (받았어요 / 아직)
+  const backRows = [];
   items.forEach(x => {
     x.back = 0; x.got = 0;
-    monthOf(x.c.id, prev).rows.forEach(r => { const b = backOf(r.p, r.s.amount); x.back += b; if (r.p.reimbursed_received) x.got += b; });
+    monthOf(x.c.id, prev).rows.forEach(r => {
+      const b = backOf(r.p, r.s.amount); if (!b) return;
+      const g = gotFor(r.p, prev);
+      x.back += b; if (g) x.got += b;
+      backRows.push({ p: r.p, s: r.s, c: x.c, amt: b, got: g });
+    });
   });
   const back = items.reduce((a, x) => a + x.back, 0), got = items.reduce((a, x) => a + x.got, 0);
-  return { bm: prev, items, total: items.reduce((a, x) => a + x.v, 0), back, got };
+  return { bm: prev, items, total: items.reduce((a, x) => a + x.v, 0), back, got, backRows };
 }
 function renderSoon(cur) {
   const box = document.getElementById('soon'), d = soonData();
@@ -965,6 +996,9 @@ function renderSoon(cur) {
   const dates = [...new Set(d.items.map(x => payDate(x.c.id, d.bm)))].sort().map(x => `${Number(x.slice(5, 7))}/${Number(x.slice(8))}`).join('·');
   box.innerHTML = `<span><span class="when">${paid ? `${dates}에 나가요` : `${Number(sal.slice(5, 7))}/${Number(sal.slice(8))}(${dow(sal)}) 급여 들어오면`}</span><br><span class="k">${M(d.bm)}월 카드값 <span class="num">${won(d.total)}</span>${paid ? '' : '이 나가요'}</span></span><span class="chev" aria-hidden="true">›</span>`;
 }
+async function itemGot(pid, bm, on) { if (await setGot(pid, bm, on)) openItem(pid); }
+let soonShowGot = false;
+async function soonGot(pid, bm, on) { if (pid === null || await setGot(pid, bm, on)) { const st = document.getElementById('sheet').scrollTop; openSoon(); document.getElementById('sheet').scrollTop = st; } }
 function openSoon() {
   const d = soonData(); if (!d) return;
   const sal = salaryDate(d.bm);
@@ -979,7 +1013,9 @@ function openSoon() {
         <li><span class="d"></span><span>급여</span><span class="v num">${won(p.sal.amount)}</span></li>
         <li><span class="d"></span><span>미리 빼둘 돈</span><span class="v num">−${won(p.setAside)}</span></li>
         <li><span class="d"></span><span>카드값</span><span class="v num">−${won(d.total)}</span></li>
-        ${d.back ? `<li><span class="d"></span><span>받을 돈<span class="acct">${d.got ? `받았어요 ${won(d.got)}` : ''}${d.got && yet ? ' · ' : ''}${yet ? `아직 ${won(yet)}` : ''}</span></span><span class="v num">+${won(d.back)}</span></li>` : ''}
+        ${d.back ? `<li><span class="d"></span><span>받을 돈<span class="acct">${d.got ? `받았어요 ${won(d.got)}` : ''}${d.got && yet ? ' · ' : ''}${yet ? `아직 ${won(yet)}` : ''}</span></span><span class="v num">+${won(d.back)}</span></li>
+        ${d.backRows.sort((a, b) => a.got - b.got).filter(r => !r.got || soonShowGot).map(r => `<li class="back-row"><span class="d"></span><span>${esc(r.p.memo || r.p.merchant || '')}<span class="acct">${esc(r.c.name)}${r.s.n > 1 ? ` · 할부 ${r.s.k}/${r.s.n}회` : r.p.auto ? ' · 매달' : ''}${r.p.reimbursed_by ? ' · ' + esc(r.p.reimbursed_by) : ''} · <span class="num">${won(r.amt)}</span></span></span><button type="button" class="got${r.got ? ' on' : ''}" aria-pressed="${r.got}" onclick="soonGot(${typeof r.p.id === 'string' ? `'${r.p.id}'` : r.p.id}, ${d.bm}, ${!r.got})">${r.got ? '✓ 받았어요' : '받았어요'}</button></li>`).join('')}
+        ${d.backRows.some(r => r.got) ? `<li class="back-row"><span class="d"></span><button type="button" class="linkish" onclick="soonShowGot = !soonShowGot; soonGot(null)">${soonShowGot ? '받은 것 접기' : `받은 것 ${d.backRows.filter(r => r.got).length}건 보기`}</button></li>` : ''}` : ''}
         <li><span class="d"></span><span><b>남는 돈</b></span><span class="v num"><b>${won(left)}</b></span></li></ul>
         ${yet > 0 ? `<p class="hint">아직 안 받은 ${won(yet)}까지 받으면 이렇게 남아요.</p>` : ''}
         ${left > 0 ? `<p class="hint">${won(left)}은 추가로 저축할 수 있어요.</p>` : `<p class="hint">${won(-left)} 모자라요. 다음 달 예산을 조금 줄여 보세요.</p>`}`; })()}
@@ -1205,7 +1241,9 @@ function openItem(pid) {
       return p.amount < 0
         ? `<div class="tip" style="margin-top:6px"><b>${mdKo(kstDate(ln.paid_at))} 결제의 취소예요</b>${esc(ln.memo || ln.merchant || '')} ${won(ln.amount)}</div>`
         : `<div class="tip" style="margin-top:6px"><b>${mdKo(kstDate(ln.paid_at))}에 ${-ln.amount < p.amount ? won(-ln.amount) + ' 부분 ' : ''}취소됐어요</b>${M(bm)}월 카드값에서 ${won(-ln.amount)} 돌려받아요.</div>`; })()}
-    ${p.amount > 0 && p.reimbursed ? `<div class="tip" style="margin-top:6px"><b>${esc(backLabel(p))}${p.reimbursed_received ? ' · 받았어요' : ''}</b>카드값엔 들어가지만 ${p.reimbursed_amount != null && p.reimbursed_amount < p.amount ? `내가 쓴 돈은 ${won(p.amount - p.reimbursed_amount)}만 잡혀요.` : '내가 쓴 돈과 예산에서는 빠져요.'}</div>` : ''}
+    ${p.amount > 0 && p.reimbursed ? `<div class="tip" style="margin-top:6px"><b>${esc(backLabel(p))}${!monthlyBack(p) && p.reimbursed_received ? ' · 받았어요' : ''}</b>카드값엔 들어가지만 ${p.reimbursed_amount != null && p.reimbursed_amount < p.amount ? `내가 쓴 돈은 ${won(p.amount - p.reimbursed_amount)}만 잡혀요.` : '내가 쓴 돈과 예산에서는 빠져요.'}</div>` : ''}
+    ${p.amount > 0 && p.reimbursed && monthlyBack(p) ? (() => { const bm = cardBM(p.card_id); if (!shares(p).some(x => x.bm === bm)) return ''; const g = gotFor(p, bm);
+      return `<div class="got-line"><span>${M(bm)}월분 <span class="num">${won(backOf(p, shares(p).find(x => x.bm === bm).amount))}</span></span><button type="button" class="got${g ? ' on' : ''}" aria-pressed="${g}" onclick="itemGot(${p.id}, ${bm}, ${!g})">${g ? '✓ 받았어요' : '받았어요'}</button></div>`; })() : ''}
     <label class="label" for="memo-input">메모</label>
     <input class="input" id="memo-input" value="${esc(p.memo || '')}" placeholder="무엇을 샀는지 적어 두기">
     <div class="err" id="item-err"></div>
@@ -1232,7 +1270,7 @@ function openReimburse(pid) {
     <label class="label" for="rb-who">누가 줘요?</label>
     <div class="pick" id="rb-pick">${who.map(w => `<button type="button" class="${w === by ? 'sel' : ''}" onclick="rbWho('${w}')">${w}</button>`).join('')}</div>
     <input class="input" id="rb-who" value="${esc(by)}" placeholder="직접 쓰기" style="margin-top:8px" oninput="rbWho(null)">
-    <label class="check"><input type="checkbox" id="rb-got" ${p.reimbursed_received ? 'checked' : ''}> 이미 받았어요</label>
+    ${monthlyBack(p) ? `<p class="hint" style="margin-top:14px">할부는 달마다 '받았어요'를 따로 표시해요 (결제 상세, 급여 시트에서).</p>` : `<label class="check"><input type="checkbox" id="rb-got" ${p.reimbursed_received ? 'checked' : ''}> 이미 받았어요</label>`}
     <div class="tip" id="rb-sum" style="margin-top:14px"></div>
     <div class="err" id="rb-err"></div>
     <div id="rb-btns"></div>
@@ -1275,7 +1313,8 @@ async function setReimbursed(pid, on, rule) {
   const amt = on ? rbAmount(p) : null;
   if (on && amt === 0) { err('받을 금액을 적어 주세요.'); return; }
   const got = on ? !!(document.getElementById('rb-got') || {}).checked : false;
-  const patch = { reimbursed: on, reimbursed_by: by, reimbursed_amount: amt !== null && amt < p.amount ? amt : null, reimbursed_received: got };
+  const patch = { reimbursed: on, reimbursed_by: by, reimbursed_amount: amt !== null && amt < p.amount ? amt : null };
+  if (!monthlyBack(p)) patch.reimbursed_received = got;
   let ids = [pid];
   if (on && rule) {
     const key = normName(p.merchant);
