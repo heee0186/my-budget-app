@@ -277,6 +277,8 @@
   .ct-name { display: flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 600; color: var(--ink-2); line-height: 1.3; }
   .ct-amt { display: block; font-size: 15.5px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.35; }
   .ct-sub { font-size: 11px; color: var(--ink-3); }
+  .ct-amt { white-space: nowrap; }
+  .cat-tiles.many .ctile { padding: 7px 8px 8px; } .cat-tiles.many .ct-amt { font-size: 14px; }
   .over { color: var(--lotte); }
   .bang { display: inline-flex; width: 15px; height: 15px; border-radius: 8px; background: #c2410c; color: #fff; font-size: 10.5px; font-weight: 800; align-items: center; justify-content: center; margin-left: 4px; flex: none; }
   .c-over { margin-left: 5px; padding: 0 6px; border-radius: 999px; background: var(--lotte); color: #fff; font-size: 11px; font-weight: 700; }
@@ -994,6 +996,7 @@ const exclCat = () => catByName(EXCL);
 const AMBIG = /네이버페이|naverpay|쿠팡(?!이츠)|coupang(?!eats)|_PG|PG\(|PAYCO|페이코|토스페이|tosspay|카카오페이|kakaopay|KCP|이니시스|헥토|나이스페이|다날|NHN|사이버결제|스마일페이|11번가|G마켓|지마켓|옥션/i;
 const CAT_WORDS = [
   [EXCL, /통신요금|자동이체|화재|해상|생명보험|보험료|구독|Claude/i],
+  ['주유', /주유|석유|페트로|오일뱅크|S-OIL|에쓰오일|GS칼텍스|SK에너지|알뜰주유|충전소/i],   // '주유' 항목을 만들었을 때만 (없으면 아래 기타로)
   ['식비', /요기요|배달의민족|배민|쿠팡이츠|땡겨요|마트|노브랜드|원더팜|복지단|식당|김밥|국밥|곰탕|찌개|치킨|교촌|피자|버거|맥도날드|롯데리아|맘스터치|분식|반찬|정육|베이커리|빵|파리바게뜨|뚜레쥬르|커피|카페|스타벅스|메가MGC|빽다방|이디야|투썸|컴포즈|편의점|GS25|지에스|씨유|세븐일레븐|이마트24|FAMILYMART|LAWSON|더본|두부|갈비|삼겹|우렁|한상|푸드|외식|저녁|점심|아침밥|간식|장보기/i],
   ['쇼핑', /바디|로션|샴푸|화장품|장갑|슬리퍼|다이소|올리브영|무신사|스타필드|아울렛|백화점|알리|aliexpres|taobao|테무|temu|지그재그|에이블리|29cm|알라딘|교보|yes24|휴지|세제|생필품|옷|신발/i],
   ['기타', /병원|의원|내과|치과|한의원|정형|약국|의료|PHARMACY|주유|석유|페트로|주차|파킹|택시|카카오T|철도|코레일|SRT|버스|등기소|국립공원|google|구글|정비|서비스프라자|모빌리티|세차/i],
@@ -1041,6 +1044,7 @@ const OVER = '<span class="c-over">초과</span>';
 function renderCatTiles(cur) {
   const box = document.getElementById('cat-tiles');
   if (tab !== 'spend' || !cats.length) { box.innerHTML = ''; return; }
+  box.classList.toggle('many', activeCats().length > 3);
   box.innerHTML = catSummary(viewBM).map(s => `<button class="ctile" onclick="openCats('items')">
     <span class="ct-name">${esc(s.c.name)}${s.over ? OVER : s.fast ? BANG : ''}</span>
     <span class="ct-amt num${s.over ? ' over' : ''}">${s.budget ? comma(Math.abs(s.left)) : comma(s.spent)}${s.budget ? '' : '<small class="ct-sub"> 씀</small>'}</span></button>`).join('');
