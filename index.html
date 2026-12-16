@@ -991,7 +991,7 @@ function renderNotes(cur) {
 let cats = [], catRules = [], catBudgets = [];
 const EXCL = '빼기';   // 항목 계산에서 빼는 결제 (보험·통신요금처럼 매달 나가는 것)
 const activeCats = () => cats.filter(c => c.active && c.name !== EXCL).sort((a, b) => a.sort - b.sort || a.id - b.id);
-const catByName = n => cats.find(c => c.name === n);
+const catByName = n => cats.find(c => c.name === n && (c.active || n === EXCL)) || cats.find(c => c.name === n);
 const exclCat = () => catByName(EXCL);
 const AMBIG = /네이버페이|naverpay|쿠팡(?!이츠)|coupang(?!eats)|_PG|PG\(|PAYCO|페이코|토스페이|tosspay|카카오페이|kakaopay|KCP|이니시스|헥토|나이스페이|다날|NHN|사이버결제|스마일페이|11번가|G마켓|지마켓|옥션/i;
 const CAT_WORDS = [
@@ -1163,21 +1163,25 @@ async function saveCatBudget() {
 // 항목 고치기: 이름 바꾸기, 빼기, 더하기
 function openCatEdit() {
   openSheet(`<h3 id="sheet-title" tabindex="-1">항목 고치기</h3><p class="lead">이름을 바꾸거나, 지우거나, 더할 수 있어요</p>
-    <div id="ce-list">${activeCats().map(c => `<div class="ce-row" data-id="${c.id}"><input class="input" value="${esc(c.name)}" aria-label="항목 이름"><button type="button" class="ce-x" onclick="this.parentNode.remove()" aria-label="지우기">✕</button></div>`).join('')}</div>
+    <div id="ce-list">${activeCats().map(c => `<div class="ce-row" data-id="${c.id}"><button type="button" class="ce-x" onclick="ceUp(this)" aria-label="위로">↑</button><input class="input" value="${esc(c.name)}" aria-label="항목 이름"><button type="button" class="ce-x" onclick="this.parentNode.remove()" aria-label="지우기">✕</button></div>`).join('')}</div>
     <button class="uncl" onclick="ceAdd()"><b>+ 항목 더하기</b><span></span></button>
-    <p class="hint">지운 항목의 결제는 ‘분류 안 함’이 돼요.</p><div class="err" id="ce-err"></div>
+    <p class="hint">↑로 순서를 바꿔요. 지운 항목의 결제는 ‘분류 안 함’이 돼요.</p><div class="err" id="ce-err"></div>
     <button class="btn" onclick="saveCatEdit()">저장</button>`, null, null, `openCats('items')`);
 }
-function ceAdd() { const d = document.createElement('div'); d.className = 'ce-row'; d.innerHTML = '<input class="input" placeholder="새 항목 이름" aria-label="항목 이름"><button type="button" class="ce-x" onclick="this.parentNode.remove()" aria-label="지우기">✕</button>'; document.getElementById('ce-list').appendChild(d); d.querySelector('input').focus(); }
+function ceUp(btn) { const r = btn.parentNode, p = r.previousElementSibling; if (p) r.parentNode.insertBefore(r, p); }
+function ceAdd() { const d = document.createElement('div'); d.className = 'ce-row'; d.innerHTML = '<button type="button" class="ce-x" onclick="ceUp(this)" aria-label="위로">↑</button><input class="input" placeholder="새 항목 이름" aria-label="항목 이름"><button type="button" class="ce-x" onclick="this.parentNode.remove()" aria-label="지우기">✕</button>'; document.getElementById('ce-list').appendChild(d); d.querySelector('input').focus(); }
 async function saveCatEdit() {
   const rows = [...document.querySelectorAll('#ce-list .ce-row')].map((r, i) => ({ id: r.dataset.id ? Number(r.dataset.id) : null, name: r.querySelector('input').value.trim(), sort: i + 1 })).filter(r => r.name && r.name !== EXCL);
+  // 전에 지운 같은 이름이 있으면 새로 만들지 않고 되살려요 (예산·분류 기억이 그대로)
+  rows.forEach(r => { if (!r.id) { const old = cats.find(c => c.name === r.name && !c.active); if (old) r.id = old.id; } });
   const keep = new Set(rows.filter(r => r.id).map(r => r.id));
   try {
     for (const r of rows) {
       const q = r.id ? db.from('categories').update({ name: r.name, sort: r.sort, active: true }).eq('id', r.id) : db.from('categories').insert({ name: r.name, sort: r.sort });
       const { error } = await q; if (error) throw error;
     }
-    for (const c of activeCats()) if (!keep.has(c.id)) { const { error } = await db.from('categories').update({ active: false }).eq('id', c.id); if (error) throw error; }
+    const keepIds = new Set(rows.filter(r => r.id).map(r => r.id));
+    for (const c of activeCats()) if (!keepIds.has(c.id)) { const { error } = await db.from('categories').update({ active: false }).eq('id', c.id); if (error) throw error; }
     const { data, error } = await db.from('categories').select('*'); if (error) throw error;
     cats = data;
   } catch (e) { console.error(e); document.getElementById('ce-err').textContent = '저장하지 못했어요. 다시 눌러 주세요.'; return; }
