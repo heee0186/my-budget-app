@@ -271,6 +271,54 @@
   @media (prefers-reduced-motion: reduce) { .sheet, .scrim, .toast { transition: none; } }
   .load-fail { padding: 48px 0 24px; text-align: center; color: var(--ink-2); line-height: 1.6; }
   .load-fail button { margin-top: 16px; padding: 12px 22px; border: 0; border-radius: 12px; background: var(--ink); color: #fff; font: inherit; font-weight: 600; }
+  .cat-tiles { display: flex; gap: 6px; margin-top: 12px; }
+  .cat-tiles:empty { display: none; }
+  .ctile { flex: 1; min-width: 0; text-align: left; padding: 7px 10px 8px; border-radius: 11px; background: #fff; border: 1px solid var(--rule, #e2e2dd); }
+  .ct-name { display: flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 600; color: var(--ink-2); line-height: 1.3; }
+  .ct-amt { display: block; font-size: 15.5px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.35; }
+  .ct-sub { font-size: 11px; color: var(--ink-3); }
+  .over { color: var(--lotte); }
+  .bang { display: inline-flex; width: 15px; height: 15px; border-radius: 8px; background: #c2410c; color: #fff; font-size: 10.5px; font-weight: 800; align-items: center; justify-content: center; margin-left: 4px; flex: none; }
+  .c-over { margin-left: 5px; padding: 0 6px; border-radius: 999px; background: var(--lotte); color: #fff; font-size: 11px; font-weight: 700; }
+  .crows { margin-top: 6px; }
+  .crow { width: 100%; display: flex; align-items: center; gap: 10px; text-align: left; padding: 14px 0; border-bottom: 1px solid var(--rule, #e2e2dd); }
+  .crow .cr-l { flex: 1; display: flex; flex-direction: column; } .crow .cr-l b { display: flex; align-items: center; font-size: 17px; }
+  .crow small { font-size: 12.5px; color: var(--ink-3); }
+  .crow .cr-r { display: flex; flex-direction: column; align-items: flex-end; } .crow .cr-r b { font-size: 19px; }
+  .crow .chev { color: var(--ink-3); font-size: 18px; }
+  .uncl { margin-top: 14px; width: 100%; display: flex; justify-content: space-between; align-items: center; padding: 12px 14px; border-radius: 12px; border: 1px dashed #c9c9c3; font-size: 14px; min-height: 48px; }
+  .c-foot { margin-top: 18px; display: flex; gap: 18px; }
+  .c-big { margin-top: 8px; display: flex; align-items: baseline; gap: 6px; } .c-big b { font-size: 28px; letter-spacing: -0.03em; } .c-big span { font-size: 14px; color: var(--ink-2); } .c-big small { margin-left: auto; font-size: 12.5px; color: var(--ink-3); }
+  .c-bar { margin-top: 6px; height: 8px; border-radius: 4px; background: var(--track, #e9e9e4); overflow: hidden; } .c-bar i { display: block; height: 100%; background: var(--ink); }
+  .c-list { margin-top: 8px; }
+  .c-list .item, .cal-day button { width: 100%; display: flex; align-items: center; gap: 12px; text-align: left; padding: 11px 0; border-bottom: 1px solid var(--rule, #e2e2dd); }
+  .c-list .d { width: 38px; font-size: 12.5px; color: var(--ink-2); flex: none; }
+  .c-list .t { flex: 1; min-width: 0; display: flex; flex-direction: column; } .c-list .t b { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .c-list .t small { font-size: 12.5px; color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .c-list .a { font-weight: 600; }
+  .cal { margin-top: 12px; }
+  .cal-dow, .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+  .cal-dow span { text-align: center; font-size: 11.5px; color: var(--ink-3); }
+  .cday { height: 46px; border-radius: 8px; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 11.5px; color: var(--ink-2); background: #fff; }
+  .cday b { font-size: 12px; color: var(--ink); font-weight: 600; min-height: 14px; }
+  .cday:disabled { background: transparent; color: #c2c4c8; }
+  .cday.l1 { background: #dcefe5; } .cday.l2 { background: #a9d9c0; } .cday.l3 { background: #5fb88f; }
+  .cday.today { outline: 2px solid var(--ink); } .cday.sel { box-shadow: inset 0 0 0 2px var(--nh); }
+  .cal-day { margin-top: 12px; padding: 10px 12px; border-radius: 12px; background: #f5f5f2; font-size: 14px; }
+  .cal-day button { padding: 8px 0; border-bottom: 0; justify-content: space-between; color: var(--ink-2); }
+  .cal-day em { font-style: normal; color: var(--ink-3); font-size: 12.5px; }
+  .cal-day p { margin: 4px 0 0; color: var(--ink-3); }
+  .uitem { padding: 14px 0; border-bottom: 1px solid var(--rule, #e2e2dd); }
+  .uitem .u-top { display: flex; justify-content: space-between; gap: 12px; } .uitem small { font-size: 13px; color: var(--ink-2); }
+  .pick.cpick { margin-top: 8px; display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 8px; }
+  .pick.cpick button { height: 42px; }
+  .b-row { display: flex; align-items: center; gap: 10px; padding: 12px 0; border-bottom: 1px solid var(--rule, #e2e2dd); }
+  .b-row > span { flex: 1; display: flex; flex-direction: column; } .b-row b { font-size: 17px; } .b-row small { font-size: 12.5px; color: var(--ink-3); }
+  .b-row .money { width: 150px; }
+  .b-sum { margin-top: 12px; display: flex; justify-content: space-between; font-size: 14px; color: var(--ink-2); } .b-sum b { color: var(--ink); }
+  .ce-row { display: flex; gap: 8px; align-items: center; margin-top: 8px; } .ce-row .input { margin: 0; flex: 1; }
+  .ce-x { width: 44px; height: 44px; border-radius: 22px; background: #efefea; color: var(--ink-2); flex: none; }
+  .row-tag { margin-left: 4px; font-size: 12px; font-weight: 500; color: var(--ink-3); }
+  .goal-ok { margin-left: 6px; display: inline-flex; width: 18px; height: 18px; border-radius: 9px; background: var(--nh); color: #fff; font-size: 11px; font-weight: 800; align-items: center; justify-content: center; vertical-align: 1px; }
 </style>
 </head>
 <body>
@@ -312,6 +360,7 @@
       <button onclick="moveMonth(1)" aria-label="다음 달">›</button>
     </div>
   </header>
+  <div class="cat-tiles" id="cat-tiles"></div>
 
   <div class="alert" id="alert" hidden></div>
   <div class="notes" id="notes"></div>
@@ -516,13 +565,14 @@ function payDate(cardId, bm) { return ymd(Y(bm), M(bm), card(cardId).pay_day); }
 // 그 사이 서버에서 새 자료를 받아 오면 조용히 바꿔요. (로그아웃하면 지워요)
 const CACHE_KEY = 'gagyebu_cache_v1';
 function saveCache() {
-  try { localStorage.setItem(CACHE_KEY, JSON.stringify({ CARDS, payments, budgets, salaries, items, loans, rules, bills, status })); } catch (e) { }
+  try { localStorage.setItem(CACHE_KEY, JSON.stringify({ CARDS, payments, budgets, salaries, items, loans, rules, bills, status, cats, catRules, catBudgets })); } catch (e) { }
 }
 function useCache() {
   try {
     const c = JSON.parse(localStorage.getItem(CACHE_KEY) || 'null');
     if (!c || !c.CARDS || !c.CARDS.length || !Array.isArray(c.payments)) return false;
     ({ CARDS, payments, budgets, salaries, items, loans, rules, bills, status } = c);
+    cats = c.cats || []; catRules = c.catRules || []; catBudgets = c.catBudgets || [];
     if (viewBM === null) viewBM = currentBillMonth();
     render();
     document.body.classList.remove('booting');
@@ -547,7 +597,7 @@ async function load(tries = 0) {
     const payPage = off => db.from('payments').select('*').eq('hidden', false)
       .gte('paid_at', from + 'T00:00:00+09:00').lt('paid_at', to + 'T00:00:00+09:00')
       .order('paid_at', { ascending: false }).range(off, off + 999);
-    const [p0, b, sa, it, lo, rr, bl, s] = await Promise.all([
+    const [p0, b, sa, it, lo, rr, bl, s, ca, cr, cb] = await Promise.all([
       payPage(0),
       db.from('budgets').select('*'),
       db.from('salaries').select('*'),
@@ -555,7 +605,10 @@ async function load(tries = 0) {
       db.from('loans').select('*').order('id'),
       db.from('reimburse_rules').select('*'),
       db.from('inbox').select('card_id, bill_month, amount, created_at').eq('kind', 'bill').order('id'),
-      db.rpc('collector_status')
+      db.rpc('collector_status'),
+      db.from('categories').select('*'),
+      db.from('category_rules').select('*'),
+      db.from('category_budgets').select('*')
     ]);
     if (p0.error) throw p0.error;
     if (b.error) throw b.error;
@@ -567,6 +620,7 @@ async function load(tries = 0) {
     }
     if (seq !== loadSeq) return;
     rules = rr.error ? [] : (rr.data || []);
+    cats = ca.error ? [] : (ca.data || []); catRules = cr.error ? [] : (cr.data || []); catBudgets = cb.error ? [] : (cb.data || []);
     payments = all; budgets = b.data; status = s.data && s.data[0] ? s.data[0] : null;
     salaries = sa.error ? [] : sa.data; items = it.error ? [] : it.data; loans = lo.error ? [] : lo.data;
     bills = {}; (bl.error ? [] : bl.data).forEach(b => { if (b.card_id && b.bill_month) bills[b.card_id + '|' + b.bill_month] = b; });
@@ -894,6 +948,7 @@ function renderInner() {
   renderPayslip();
   renderCollector();
   renderNotes(cur);
+  renderCatTiles(cur);
 }
 
 // 첫 화면 알림: 예산 80%·100%, 새 할부
@@ -914,12 +969,215 @@ function renderNotes(cur) {
     const dday = `D-${Math.max(0, diffDays(today(), cycleOf(c.id, bm).end) + 1)}`;
     if (pct >= 80) out.push(`<button class="note one" style="--c:${BRAND[c.id]}" onclick="openCard('${c.id}')"><span><b>${esc(c.name)} 예산 ${pct >= 100 ? '초과' : pct + '% 사용'}</b> · ${pct >= 100 ? won(m.mine - m.budget) + ' 넘음' : won(m.left) + ' 남음'}</span><span class="dd">${dday}</span></button>`);
   });
+  if (cats.length) {
+    const cyc = catPeriod(), dday = `D-${Math.max(0, diffDays(today(), cyc.end) + 1)}`;
+    catSummary(viewBM).filter(x => x.over).forEach(x => out.push(`<button class="note one" style="--c:var(--lotte)" onclick="openCat(${x.c.id})"><span><b>${esc(x.c.name)} 예산 초과</b> · ${won(-x.left)} 넘음</span><span class="dd">${dday}</span></button>`));
+  }
   const seen = seenInst(), since = addDays(today(), -14);
   payments.filter(p => p.months > 1 && p.amount > 0 && !p.reimbursed && kstDate(p.paid_at) >= since && !seen.includes(p.id)).forEach(p => {
     const sh = shares(p), c = card(p.card_id);
     out.push(`<div class="note warn" style="--c:${BRAND[p.card_id]}"><button class="note-body" onclick="openItem(${p.id})"><b>새 할부 결제 · ${esc(c.name)}</b>${esc(p.merchant || p.memo || '')} ${won(p.amount)} ${p.months}개월 · ${M(sh[0].bm)}월부터 ${M(sh[sh.length - 1].bm)}월까지 매달 약 ${won(sh[sh.length - 1].amount)}</button><button class="note-x" onclick="hideInst(${p.id})" aria-label="확인했어요">✕</button></div>`);
   });
   box.innerHTML = out.join('');
+}
+
+// ---------------------------------------------------------------------
+// 가계부 v2: 항목 (쇼핑 · 식비 · 기타). 카드 셋 다 합쳐서, 기간은 제목과 같은 롯데 사용 기간
+//   분류 순서: 직접 고른 항목 → 이 가게에서 전에 고른 항목 → 메모·가게 이름의 낱말 → 모르면 '분류 안 함'(계산은 기타)
+//   네이버페이·쿠팡·결제대행처럼 이름만으로 모르는 곳은 기억하지 않고 매번 모아서 물어봐요
+// ---------------------------------------------------------------------
+let cats = [], catRules = [], catBudgets = [];
+const EXCL = '빼기';   // 항목 계산에서 빼는 결제 (보험·통신요금처럼 매달 나가는 것)
+const activeCats = () => cats.filter(c => c.active && c.name !== EXCL).sort((a, b) => a.sort - b.sort || a.id - b.id);
+const catByName = n => cats.find(c => c.name === n);
+const exclCat = () => catByName(EXCL);
+const AMBIG = /네이버페이|naverpay|쿠팡(?!이츠)|coupang(?!eats)|_PG|PG\(|PAYCO|페이코|토스페이|tosspay|카카오페이|kakaopay|KCP|이니시스|헥토|나이스페이|다날|NHN|사이버결제|스마일페이|11번가|G마켓|지마켓|옥션/i;
+const CAT_WORDS = [
+  [EXCL, /통신요금|자동이체|화재|해상|생명보험|보험료|구독|Claude/i],
+  ['식비', /요기요|배달의민족|배민|쿠팡이츠|땡겨요|마트|노브랜드|원더팜|복지단|식당|김밥|국밥|곰탕|찌개|치킨|교촌|피자|버거|맥도날드|롯데리아|맘스터치|분식|반찬|정육|베이커리|빵|파리바게뜨|뚜레쥬르|커피|카페|스타벅스|메가MGC|빽다방|이디야|투썸|컴포즈|편의점|GS25|지에스|씨유|세븐일레븐|이마트24|FAMILYMART|LAWSON|더본|두부|갈비|삼겹|우렁|한상|푸드|외식|저녁|점심|아침밥|간식|장보기/i],
+  ['쇼핑', /바디|로션|샴푸|화장품|장갑|슬리퍼|다이소|올리브영|무신사|스타필드|아울렛|백화점|알리|aliexpres|taobao|테무|temu|지그재그|에이블리|29cm|알라딘|교보|yes24|휴지|세제|생필품|옷|신발/i],
+  ['기타', /병원|의원|내과|치과|한의원|정형|약국|의료|PHARMACY|주유|석유|페트로|주차|파킹|택시|카카오T|철도|코레일|SRT|버스|등기소|국립공원|google|구글|정비|서비스프라자|모빌리티|세차/i],
+];
+function wordCat(text) {
+  for (const [name, re] of CAT_WORDS) if (re.test(text || '')) { const c = catByName(name); if (c) return c.id; }
+  return null;
+}
+// 결제의 항목 id (모르면 null)
+function catOf(p) {
+  if (p.amount < 0 && cancelLinks[p.id]) return catOf(cancelLinks[p.id]);
+  if (p.category_id) return p.category_id;
+  const key = normName(p.merchant);
+  if (key && !AMBIG.test(p.merchant || '')) { const r = catRules.find(x => x.merchant_key === key); if (r) return r.category_id; }
+  return wordCat(p.memo) || wordCat(AMBIG.test(p.merchant || '') ? (p.merchant || '').replace(AMBIG, '') : p.merchant);
+}
+const catPeriod = () => cycleOf('lotte', viewBM);
+function catBudget(cid, bm) {
+  const b = catBudgets.filter(x => x.category_id === cid && x.bill_month <= bm).sort((a, b) => b.bill_month - a.bill_month)[0];
+  return b ? b.amount : 0;
+}
+// 기간 안의 결제 (카드 셋 다, 받을 돈 뺀 내 몫)
+function catRows(bm) {
+  const cyc = cycleOf('lotte', bm), ex = exclCat();
+  return payments.filter(p => !p.hidden && kstDate(p.paid_at) >= cyc.start && kstDate(p.paid_at) <= cyc.end)
+    .map(p => ({ p, cid: catOf(p), mine: p.amount - backOf(p, p.amount) }))
+    .filter(r => r.mine !== 0 && !(ex && r.cid === ex.id));
+}
+function catSummary(bm) {
+  const rows = catRows(bm), cyc = cycleOf('lotte', bm), list = activeCats();
+  const fallback = catByName('기타') || list[list.length - 1];
+  const t = today(), isNow = bm === currentBillMonth();
+  const frac = isNow ? Math.min(1, (diffDays(cyc.start, t) + 1) / (diffDays(cyc.start, cyc.end) + 1)) : 1;
+  return list.map(c => {
+    const mine = rows.filter(r => (r.cid && list.some(x => x.id === r.cid) ? r.cid : fallback && fallback.id) === c.id);
+    const spent = mine.reduce((a, r) => a + r.mine, 0), budget = catBudget(c.id, bm);
+    const over = budget > 0 && spent > budget;
+    const fast = isNow && budget > 0 && !over && spent / budget > frac + 0.15;
+    return { c, rows: mine, spent, budget, left: budget - spent, over, fast };
+  });
+}
+const unclassified = bm => catRows(bm).filter(r => !r.cid && r.p.amount > 0);
+const BANG = '<span class="bang" role="img" aria-label="빨리 쓰는 중">!</span>';
+const OVER = '<span class="c-over">초과</span>';
+function renderCatTiles(cur) {
+  const box = document.getElementById('cat-tiles');
+  if (tab !== 'spend' || !cats.length) { box.innerHTML = ''; return; }
+  box.innerHTML = catSummary(viewBM).map(s => `<button class="ctile" onclick="openCats('items')">
+    <span class="ct-name">${esc(s.c.name)}${s.over ? OVER : s.fast ? BANG : ''}</span>
+    <span class="ct-amt num${s.over ? ' over' : ''}">${s.budget ? comma(Math.abs(s.left)) : comma(s.spent)}${s.budget ? '' : '<small class="ct-sub"> 씀</small>'}</span></button>`).join('');
+}
+
+// 항목 시트: [항목 | 달력]
+let catView = 'items', calSel = null;
+function catHead() {
+  const cyc = catPeriod();
+  return `<h3 id="sheet-title" tabindex="-1">${M(viewBM)}월 항목</h3>
+    <p class="lead">카드 셋 다 · ${md(cyc.start)} ~ ${md(cyc.end)}</p>
+    <div class="seg"><button type="button" aria-pressed="${catView === 'items'}" onclick="openCats('items')">항목</button><button type="button" aria-pressed="${catView === 'cal'}" onclick="openCats('cal')">달력</button></div>`;
+}
+function openCats(view) {
+  catView = view || catView;
+  const st = sheetOpen ? document.getElementById('sheet').scrollTop : 0;
+  let body;
+  if (catView === 'cal') body = calHtml();
+  else {
+    const sum = catSummary(viewBM), un = unclassified(viewBM);
+    body = `<div class="crows">${sum.map(s => `<button class="crow" onclick="openCat(${s.c.id})">
+        <span class="cr-l"><b>${esc(s.c.name)}${s.over ? OVER : s.fast ? BANG : ''}</b><small>${s.budget ? '예산 ' + won(s.budget) : '예산 없음'}</small></span>
+        <span class="cr-r"><b class="num${s.over ? ' over' : ''}">${won(s.budget ? Math.abs(s.left) : s.spent)}</b><small>${s.budget ? (s.over ? '넘음' : '남음') : '썼어요'}</small></span><span class="chev" aria-hidden="true">›</span></button>`).join('')}</div>
+      ${un.length ? `<button class="uncl" onclick="openUncl()"><b>분류 안 한 결제 ${un.length}건</b><span aria-hidden="true">›</span></button>` : ''}
+      <div class="c-foot"><button class="linkish" onclick="openCatBudget()">예산 정하기</button><button class="linkish" onclick="openCatEdit()">항목 고치기</button></div>`;
+  }
+  openSheet(catHead() + body);
+  if (st) document.getElementById('sheet').scrollTop = st;
+}
+function calHtml() {
+  const cyc = catPeriod(), rows = catRows(viewBM), t = today();
+  const byDay = {}; rows.forEach(r => { const d = kstDate(r.p.paid_at); byDay[d] = (byDay[d] || 0) + r.mine; });
+  const [y, m, dd] = cyc.start.split('-').map(Number);
+  const lead = new Date(Date.UTC(y, m - 1, dd)).getUTCDay();
+  let cells = '<div></div>'.repeat(lead);
+  for (let d = cyc.start; d <= cyc.end; d = addDays(d, 1)) {
+    const v = byDay[d] || 0, future = d > t;
+    const lv = future ? '' : v <= 0 ? 'l0' : v < 20000 ? 'l1' : v < 50000 ? 'l2' : 'l3';
+    const amt = future ? '' : v <= 0 ? '—' : v < 10000 ? `${Math.round(v / 1000)}천` : `${(v / 10000).toFixed(1).replace(/\.0$/, '')}만`;
+    const lab = d === cyc.start || d.slice(8) === '01' ? md(d) : String(+d.slice(8));
+    cells += `<button class="cday ${lv}${d === t ? ' today' : ''}${d === calSel ? ' sel' : ''}" ${future ? 'disabled' : `onclick="calSel='${d}'; openCats('cal')"`} aria-label="${mdKo(d)} ${future ? '' : won(v)}"><span>${lab}</span><b class="num">${amt}</b></button>`;
+  }
+  let day = '';
+  if (calSel && calSel >= cyc.start && calSel <= cyc.end) {
+    const list = rows.filter(r => kstDate(r.p.paid_at) === calSel);
+    day = `<div class="cal-day"><b>${mdKo(calSel)} (${dow(calSel)}) · ${won(list.reduce((a, r) => a + r.mine, 0))}</b>${list.length ? list.map(r => `<button onclick="openItem(${r.p.id}, \`openCats('cal')\`)"><span>${esc(r.p.memo || r.p.merchant || '')} <em>${esc((cats.find(c => c.id === r.cid) || { name: '분류 안 함' }).name)}</em></span><span class="num">${won(r.mine)}</span></button>`).join('') : '<p>쓴 돈이 없어요</p>'}</div>`;
+  }
+  return `<div class="cal"><div class="cal-dow">${[...WEEK].map(w => `<span>${w}</span>`).join('')}</div><div class="cal-grid">${cells}</div>
+    <p class="hint">진할수록 많이 쓴 날 · 날짜를 누르면 그날 결제</p>${day}</div>`;
+}
+function payRow(r, back) {
+  const d = kstDate(r.p.paid_at);
+  return `<button class="item" onclick="openItem(${r.p.id}, \`${back}\`)"><span class="d">${md(d)}</span><span class="t"><b>${esc(r.p.memo || r.p.merchant || '')}</b><small>${esc(card(r.p.card_id).name)}${r.p.memo && r.p.merchant ? ' · ' + esc(r.p.merchant) : ''}</small></span><span class="a num">${r.mine < 0 ? '−' + won(-r.mine) : won(r.mine)}</span></button>`;
+}
+function openCat(cid) {
+  const s = catSummary(viewBM).find(x => x.c.id === cid); if (!s) return;
+  const rows = s.rows.slice().sort((a, b) => (a.p.paid_at < b.p.paid_at ? 1 : -1));
+  const pct = s.budget ? Math.min(100, s.spent / s.budget * 100) : 0;
+  openSheet(`<h3 id="sheet-title" tabindex="-1">${esc(s.c.name)}${s.over ? OVER : s.fast ? BANG : ''}</h3>
+    <div class="c-big"><b class="num${s.over ? ' over' : ''}">${won(s.budget ? Math.abs(s.left) : s.spent)}</b><span>${s.budget ? (s.over ? '넘음' : '남음') : '썼어요'}</span><small>${s.budget ? '예산 ' + won(s.budget) : ''}</small></div>
+    ${s.budget ? `<div class="c-bar"><i style="width:${pct}%"></i></div>` : ''}
+    <div class="c-list">${rows.length ? rows.map(r => payRow(r, `openCat(${cid})`)).join('') : '<p class="hint">아직 쓴 돈이 없어요</p>'}</div>
+    <p class="hint">결제를 누르면 항목을 바꿀 수 있어요</p>`, null, null, `openCats('items')`);
+}
+// 결제 상세의 항목 칩
+function catChips(p) {
+  if (!(p.amount > 0) || !cats.length) return '';
+  const cur = catOf(p), list = activeCats().concat(exclCat() ? [exclCat()] : []);
+  return `<label class="label">항목</label><div class="pick cpick">${list.map(c => `<button type="button" class="${c.id === cur ? 'sel' : ''}" onclick="setCat(${p.id}, ${c.id}, 'item')">${esc(c.name)}</button>`).join('')}</div>`;
+}
+async function setCat(pid, cid, from) {
+  const p = payments.find(x => x.id === pid); if (!p) return;
+  const { error } = await db.from('payments').update({ category_id: cid }).eq('id', pid);
+  if (error) { console.error(error); toast('저장하지 못했어요. 다시 눌러 주세요'); return; }
+  p.category_id = cid;
+  // 이름으로 아는 가게면 기억해 두고 다음부터 알아서
+  const key = normName(p.merchant);
+  if (key && !AMBIG.test(p.merchant || '') && cid !== (exclCat() || {}).id) {
+    const r = await db.from('category_rules').upsert({ merchant_key: key, category_id: cid, updated_at: new Date().toISOString() });
+    if (!r.error) { catRules = catRules.filter(x => x.merchant_key !== key).concat({ merchant_key: key, category_id: cid }); }
+  }
+  saveCache(); render();
+  if (from === 'uncl') openUncl(); else openItem(pid, sheetBack);
+}
+function openUncl() {
+  const list = unclassified(viewBM).sort((a, b) => (a.p.paid_at < b.p.paid_at ? 1 : -1));
+  const st = sheetOpen ? document.getElementById('sheet').scrollTop : 0;
+  openSheet(`<h3 id="sheet-title" tabindex="-1">분류 안 한 결제 ${list.length}건</h3><p class="lead">누르면 바로 저장돼요</p>
+    ${list.length ? list.map(r => { const d = kstDate(r.p.paid_at);
+      return `<div class="uitem"><div class="u-top"><b>${esc(r.p.memo || r.p.merchant || '')}</b><span class="num">${won(r.mine)}</span></div><small>${mdKo(d)} (${dow(d)}) · ${esc(card(r.p.card_id).name)}${r.p.memo ? ' · ' + esc(r.p.merchant || '') : ''}</small>
+        <div class="pick cpick">${activeCats().map(c => `<button type="button" onclick="setCat(${r.p.id}, ${c.id}, 'uncl')">${esc(c.name)}</button>`).join('')}</div></div>`; }).join('') : '<p class="hint">다 골랐어요 👍</p>'}`, null, null, `openCats('items')`);
+  if (st) document.getElementById('sheet').scrollTop = st;
+}
+// 예산 정하기: 지난 두 달(롯데 기간 기준) 평균을 옆에 보여 주고, 처음엔 평균의 80%를 제안
+function catAvg(cid) {
+  const s1 = catSummary(addMonths(viewBM, -1)).find(x => x.c.id === cid), s2 = catSummary(addMonths(viewBM, -2)).find(x => x.c.id === cid);
+  return ((s1 ? s1.spent : 0) + (s2 ? s2.spent : 0)) / 2;
+}
+function openCatBudget() {
+  const rows = activeCats().map(c => { const avg = catAvg(c.id), cur = catBudget(c.id, viewBM);
+    const sug = cur || Math.max(10000, Math.round(avg * 0.8 / 10000) * 10000);
+    return `<div class="b-row"><span><b>${esc(c.name)}</b><small>평균 ${avg >= 10000 ? Math.round(avg / 10000) + '만' : won(avg)}</small></span>${moneyInput('cb-' + c.id, comma(sug))}</div>`; }).join('');
+  openSheet(`<h3 id="sheet-title" tabindex="-1">${M(viewBM)}월 항목 예산</h3><p class="lead">지난 두 달 평균을 보고 정해요</p>${rows}
+    <div class="b-sum"><span>합계</span><b class="num" id="cb-sum"></b></div><div class="err" id="cb-err"></div>
+    <button class="btn" onclick="saveCatBudget()">정하기</button>`, null, null, `openCats('items')`);
+  const upd = () => { document.getElementById('cb-sum').textContent = won(activeCats().reduce((a, c) => a + num(document.getElementById('cb-' + c.id).value), 0)); };
+  activeCats().forEach(c => document.getElementById('cb-' + c.id).addEventListener('input', upd)); upd();
+}
+async function saveCatBudget() {
+  const rows = activeCats().map(c => ({ category_id: c.id, bill_month: viewBM, amount: num(document.getElementById('cb-' + c.id).value), updated_at: new Date().toISOString() }));
+  const { error } = await db.from('category_budgets').upsert(rows);
+  if (error) { console.error(error); document.getElementById('cb-err').textContent = '저장하지 못했어요. 다시 눌러 주세요.'; return; }
+  catBudgets = catBudgets.filter(b => !(b.bill_month === viewBM && rows.some(r => r.category_id === b.category_id))).concat(rows);
+  saveCache(); render(); toast('항목 예산을 정했어요'); openCats('items');
+}
+// 항목 고치기: 이름 바꾸기, 빼기, 더하기
+function openCatEdit() {
+  openSheet(`<h3 id="sheet-title" tabindex="-1">항목 고치기</h3><p class="lead">이름을 바꾸거나, 지우거나, 더할 수 있어요</p>
+    <div id="ce-list">${activeCats().map(c => `<div class="ce-row" data-id="${c.id}"><input class="input" value="${esc(c.name)}" aria-label="항목 이름"><button type="button" class="ce-x" onclick="this.parentNode.remove()" aria-label="지우기">✕</button></div>`).join('')}</div>
+    <button class="uncl" onclick="ceAdd()"><b>+ 항목 더하기</b><span></span></button>
+    <p class="hint">지운 항목의 결제는 ‘분류 안 함’이 돼요.</p><div class="err" id="ce-err"></div>
+    <button class="btn" onclick="saveCatEdit()">저장</button>`, null, null, `openCats('items')`);
+}
+function ceAdd() { const d = document.createElement('div'); d.className = 'ce-row'; d.innerHTML = '<input class="input" placeholder="새 항목 이름" aria-label="항목 이름"><button type="button" class="ce-x" onclick="this.parentNode.remove()" aria-label="지우기">✕</button>'; document.getElementById('ce-list').appendChild(d); d.querySelector('input').focus(); }
+async function saveCatEdit() {
+  const rows = [...document.querySelectorAll('#ce-list .ce-row')].map((r, i) => ({ id: r.dataset.id ? Number(r.dataset.id) : null, name: r.querySelector('input').value.trim(), sort: i + 1 })).filter(r => r.name && r.name !== EXCL);
+  const keep = new Set(rows.filter(r => r.id).map(r => r.id));
+  try {
+    for (const r of rows) {
+      const q = r.id ? db.from('categories').update({ name: r.name, sort: r.sort, active: true }).eq('id', r.id) : db.from('categories').insert({ name: r.name, sort: r.sort });
+      const { error } = await q; if (error) throw error;
+    }
+    for (const c of activeCats()) if (!keep.has(c.id)) { const { error } = await db.from('categories').update({ active: false }).eq('id', c.id); if (error) throw error; }
+    const { data, error } = await db.from('categories').select('*'); if (error) throw error;
+    cats = data;
+  } catch (e) { console.error(e); document.getElementById('ce-err').textContent = '저장하지 못했어요. 다시 눌러 주세요.'; return; }
+  saveCache(); render(); toast('항목을 고쳤어요'); openCats('items');
 }
 
 function barHtml(id, m) {
@@ -950,7 +1208,7 @@ function rowHtml(c, m) {
   else if (m.left < 0) amount = `<div class="row-amount num" style="color:${color}"><span class="flip" ${flip} aria-label="쓴 돈 보기">${comma(-m.left)}<small>원</small></span><span class="over-tag" style="background:${color}">초과</span></div>`;
   else amount = `<div class="row-amount num" style="color:${color}"><span class="flip" ${flip} aria-label="쓴 돈 보기">${comma(m.left)}<small>원 남음</small></span></div>`;
   return `<button class="row" onclick="openCard('${c.id}')" aria-label="${esc(c.name)} 자세히">
-    <div class="row-top"><span class="row-name">${esc(c.name)}${cardBM(c.id) !== viewBM ? `<span class="bm-tag">${M(cardBM(c.id))}월분</span>` : ''}</span><span class="row-when">${whenText(c)}</span></div>
+    <div class="row-top"><span class="row-name">${esc(c.name)}${c.goal && m.mine >= c.goal ? '<span class="goal-ok" role="img" aria-label="실적 채움">✓</span>' : ''}${c.tag || c.goal ? `<span class="row-tag">· ${[c.tag, c.goal ? '실적 ' + Math.round(c.goal / 10000) + '만' : ''].filter(Boolean).map(esc).join(' · ')}</span>` : ''}${cardBM(c.id) !== viewBM ? `<span class="bm-tag">${M(cardBM(c.id))}월분</span>` : ''}</span><span class="row-when">${whenText(c)}</span></div>
     ${amount}
     ${barHtml(c.id, m)}
     <div class="row-meta num">
@@ -1219,7 +1477,7 @@ async function saveBudget(id) {
 }
 
 // 결제 한 건: 메모 수정, 지우기
-function openItem(pid) {
+function openItem(pid, backTo) {
   const p = payments.find(x => x.id === pid);
   if (!p) return;
   const c = card(p.card_id);
@@ -1230,7 +1488,7 @@ function openItem(pid) {
     ? { label: '받을 돈 고치기', act: `openReimburse(${p.id})` }
     : { label: '받을 돈으로 표시', act: `openReimburse(${p.id})` });
   menu.push({ label: '이 내역 지우기', act: `deleteItem(${p.id}, this)`, danger: true });
-  const back = sheetOpen && sheetCard ? `openCard('${sheetCard}')` : null;
+  const back = backTo || (sheetOpen && sheetCard ? `openCard('${sheetCard}')` : null);
   openSheet(`
     <h3 id="sheet-title" tabindex="-1">${esc(p.merchant || p.memo || '내역')}</h3>
     <p class="lead">${esc(c.name)} · ${mdKo(d)} (${dow(d)})${how}</p>
@@ -1244,6 +1502,7 @@ function openItem(pid) {
     ${p.amount > 0 && p.reimbursed ? `<div class="tip" style="margin-top:6px"><b>${esc(backLabel(p))}${!monthlyBack(p) && p.reimbursed_received ? ' · 받았어요' : ''}</b>카드값엔 들어가지만 ${p.reimbursed_amount != null && p.reimbursed_amount < p.amount ? `내가 쓴 돈은 ${won(p.amount - p.reimbursed_amount)}만 잡혀요.` : '내가 쓴 돈과 예산에서는 빠져요.'}</div>` : ''}
     ${p.amount > 0 && p.reimbursed && monthlyBack(p) ? (() => { const bm = cardBM(p.card_id); if (!shares(p).some(x => x.bm === bm)) return ''; const g = gotFor(p, bm);
       return `<div class="got-line"><span>${M(bm)}월분 <span class="num">${won(backOf(p, shares(p).find(x => x.bm === bm).amount))}</span></span><button type="button" class="got${g ? ' on' : ''}" aria-pressed="${g}" onclick="itemGot(${p.id}, ${bm}, ${!g})">${g ? '✓ 받았어요' : '받았어요'}</button></div>`; })() : ''}
+    ${catChips(p)}
     <label class="label" for="memo-input">메모</label>
     <input class="input" id="memo-input" value="${esc(p.memo || '')}" placeholder="무엇을 샀는지 적어 두기">
     <div class="err" id="item-err"></div>
@@ -1342,7 +1601,8 @@ async function saveMemo(pid) {
   if (error) { document.getElementById('item-err').textContent = '저장하지 못했어요. 다시 눌러 주세요.'; return; }
   const p = payments.find(x => x.id === pid); if (p) p.memo = memo;
   render(); toast('메모를 저장했어요');
-  if (p) openCard(p.card_id); else closeSheet();
+  if (sheetBack && !/^openCard/.test(sheetBack)) new Function(sheetBack)();
+  else if (p) openCard(p.card_id); else closeSheet();
 }
 async function deleteItem(pid, btn) {
   if (!btn.dataset.armed) { btn.dataset.armed = '1'; btn.textContent = '한 번 더 누르면 지워져요'; btn.classList.remove('quiet'); btn.classList.add('danger'); return; }
