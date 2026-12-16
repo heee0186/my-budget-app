@@ -321,6 +321,26 @@
   .ce-x { width: 44px; height: 44px; border-radius: 22px; background: #efefea; color: var(--ink-2); flex: none; }
   .row-tag { margin-left: 4px; font-size: 12px; font-weight: 500; color: var(--ink-3); }
   .goal-ok { margin-left: 6px; display: inline-flex; width: 18px; height: 18px; border-radius: 9px; background: var(--nh); color: #fff; font-size: 11px; font-weight: 800; align-items: center; justify-content: center; vertical-align: 1px; }
+  .tt { margin-top: 6px; }
+  .tt-h { display: flex; justify-content: space-between; align-items: baseline; padding: 14px 0 6px; font-size: 15px; }
+  .tt-row { display: flex; justify-content: space-between; align-items: baseline; padding: 11px 0; border-bottom: 1px solid var(--rule); font-size: 16px; }
+  .tt-row b { font-size: 17px; } .tt-row.zero b { font-weight: 500; font-size: 14px; color: var(--ink-3); }
+  .tt-row.stay { color: var(--ink-2); } .tt-row.stay b { color: var(--ink); }
+  .tt-loan { margin-top: 12px; padding: 12px 14px; border-radius: 12px; background: #fff; border: 1px solid var(--rule); display: flex; flex-direction: column; gap: 2px; }
+  .tt-loan b { font-size: 16px; } .tt-loan.minus b { color: var(--lotte); } .tt-loan span { font-size: 13px; color: var(--ink-2); }
+  .tt-fold { margin-top: 10px; border-top: 1px solid var(--rule); }
+  .tt-fold > summary { list-style: none; display: flex; justify-content: space-between; align-items: center; min-height: 48px; cursor: pointer; font-weight: 600; }
+  .tt-fold > summary::-webkit-details-marker { display: none; }
+  .tt-fold > summary > span:first-child::after { content: '⌄'; margin-left: 6px; color: var(--ink-3); display: inline-block; }
+  .tt-fold[open] > summary > span:first-child::after { transform: rotate(180deg); }
+  .tt-body { padding-bottom: 12px; }
+  .tt-li { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; font-size: 14.5px; color: var(--ink-2); }
+  .tt-li .num { color: var(--ink); } .tt-li em, .tt-grp em { font-style: normal; color: var(--ink-3); font-size: 12.5px; }
+  .tt-grp { padding: 10px 0; border-bottom: 1px solid var(--rule); } .tt-grp:last-of-type { border-bottom: 0; }
+  .tt-gh { display: flex; justify-content: space-between; font-size: 15.5px; margin-bottom: 2px; }
+  .tt-name { font-weight: 700; }
+  .tt-sel { display: flex; align-items: center; gap: 10px; margin-top: 8px; font-size: 14px; } .tt-sel span { flex: 1; min-width: 0; } .tt-sel select { width: 52%; margin: 0; }
+  .tt-edit { margin-top: 8px; } .tt-btns { display: flex; gap: 8px; margin-top: 14px; } .tt-btns .btn { margin-top: 0; }
 </style>
 </head>
 <body>
@@ -567,7 +587,7 @@ function payDate(cardId, bm) { return ymd(Y(bm), M(bm), card(cardId).pay_day); }
 // 그 사이 서버에서 새 자료를 받아 오면 조용히 바꿔요. (로그아웃하면 지워요)
 const CACHE_KEY = 'gagyebu_cache_v1';
 function saveCache() {
-  try { localStorage.setItem(CACHE_KEY, JSON.stringify({ CARDS, payments, budgets, salaries, items, loans, rules, bills, status, cats, catRules, catBudgets })); } catch (e) { }
+  try { localStorage.setItem(CACHE_KEY, JSON.stringify({ CARDS, payments, budgets, salaries, items, loans, rules, bills, status, cats, catRules, catBudgets, accounts, accBalances, planMonths })); } catch (e) { }
 }
 function useCache() {
   try {
@@ -575,6 +595,7 @@ function useCache() {
     if (!c || !c.CARDS || !c.CARDS.length || !Array.isArray(c.payments)) return false;
     ({ CARDS, payments, budgets, salaries, items, loans, rules, bills, status } = c);
     cats = c.cats || []; catRules = c.catRules || []; catBudgets = c.catBudgets || [];
+    accounts = c.accounts || []; accBalances = c.accBalances || []; planMonths = c.planMonths || [];
     if (viewBM === null) viewBM = currentBillMonth();
     render();
     document.body.classList.remove('booting');
@@ -599,7 +620,7 @@ async function load(tries = 0) {
     const payPage = off => db.from('payments').select('*').eq('hidden', false)
       .gte('paid_at', from + 'T00:00:00+09:00').lt('paid_at', to + 'T00:00:00+09:00')
       .order('paid_at', { ascending: false }).range(off, off + 999);
-    const [p0, b, sa, it, lo, rr, bl, s, ca, cr, cb] = await Promise.all([
+    const [p0, b, sa, it, lo, rr, bl, s, ca, cr, cb, ac, ab, pm] = await Promise.all([
       payPage(0),
       db.from('budgets').select('*'),
       db.from('salaries').select('*'),
@@ -610,7 +631,10 @@ async function load(tries = 0) {
       db.rpc('collector_status'),
       db.from('categories').select('*'),
       db.from('category_rules').select('*'),
-      db.from('category_budgets').select('*')
+      db.from('category_budgets').select('*'),
+      db.from('accounts').select('*').order('sort').order('id'),
+      db.from('account_balances').select('*'),
+      db.from('plan_months').select('*')
     ]);
     if (p0.error) throw p0.error;
     if (b.error) throw b.error;
@@ -622,6 +646,7 @@ async function load(tries = 0) {
     }
     if (seq !== loadSeq) return;
     rules = rr.error ? [] : (rr.data || []);
+    accounts = ac.error ? [] : (ac.data || []); accBalances = ab.error ? [] : (ab.data || []); planMonths = pm.error ? [] : (pm.data || []);
     cats = ca.error ? [] : (ca.data || []); catRules = cr.error ? [] : (cr.data || []); catBudgets = cb.error ? [] : (cb.data || []);
     payments = all; budgets = b.data; status = s.data && s.data[0] ? s.data[0] : null;
     salaries = sa.error ? [] : sa.data; items = it.error ? [] : it.data; loans = lo.error ? [] : lo.data;
@@ -1806,10 +1831,142 @@ function planOf(bm) {
   return { sal, groups, setAside, available, cards, budgetSum, closed, actual, cardAuto, transfers, stayMain, mainCards, moved, loanPay };
 }
 
+// ---------------------------------------------------------------------
+// 월급날 이체표: 통장별로 빠질 돈 − 이미 있는 돈 = 보낼 돈. 월급통장 몫은 남겨두고, 모자라거나 남으면 마통
+// ---------------------------------------------------------------------
+let accounts = [], accBalances = [], planMonths = [];
+const accById = id => accounts.find(a => a.id === id);
+const accByKey = k => accounts.find(a => a.key === k);
+const CARD_NAMES = { lotte: '롯데', nh: '농협', samsung: '삼성' };
+// 계획 항목이 나가는 곳: 통장(account) 또는 카드(null → 카드값에 포함)
+function accOfItem(i) {
+  if (i.account_id && accById(i.account_id)) return accById(i.account_id);
+  const m = methodOf(i);
+  if (CARD_METHOD[m] && i.kind !== 'saving' && i.kind !== 'sinking') return null;
+  return (m === '월급 통장' ? accByKey('salary') : m === '카카오뱅크' ? accByKey('kbasic') : accByKey('fixed')) || accounts[0] || null;
+}
+// 카드값: 결제예정 알림이 있으면 그 금액, 없으면 지금 쓰는 예상 금액
+function billOf(id, bm) {
+  const real = billFor(id, bm); if (real) return { v: real.amount, sure: true };
+  const m = monthOf(id, bm), closed = today() > cycleOf(id, bm).end;
+  return { v: closed || m.mine > m.budget ? m.total : m.budget + m.back, sure: false };
+}
+const balanceOf = (aid, bm) => { const b = accBalances.find(x => x.account_id === aid && x.bill_month === bm); return b ? b.amount : 0; };
+const extraIn = bm => { const r = planMonths.find(x => x.bill_month === bm); return r ? r.extra_in : 0; };
+function transferOf(bm) {
+  const act = items.filter(i => itemActive(i, bm));
+  const rows = accounts.slice().sort((a, b) => a.sort - b.sort || a.id - b.id).map(a => {
+    const its = act.filter(i => accOfItem(i) === a).map(i => ({ id: i.id, name: i.name, v: monthlyOf(i) }));
+    const cards = CARDS.filter(c => c.account_id === a.id).map(c => { const b = billOf(c.id, bm); return { name: `${c.name}카드 ${M(bm)}월 카드값`, v: b.v, sure: b.sure }; });
+    if (a.is_salary) loans.filter(l => l.balance > 0 && l.monthly > 0).forEach(l => its.push({ name: `${l.name} 갚기`, v: l.monthly }));
+    const itemSum = its.reduce((s, x) => s + x.v, 0), cardSum = cards.reduce((s, x) => s + x.v, 0);
+    const out = (a.fill_amount != null ? a.fill_amount : itemSum) + cardSum;
+    const have = a.is_salary ? 0 : balanceOf(a.id, bm);
+    return { a, its, cards, itemSum, out, have, send: a.is_salary ? 0 : Math.max(0, out - have) };
+  });
+  const stay = rows.filter(r => r.a.is_salary).reduce((s, r) => s + r.out, 0);
+  const sendSum = rows.reduce((s, r) => s + r.send, 0);
+  const sal = salaryFor(bm).amount, extra = extraIn(bm), inSum = sal + extra;
+  const diff = inSum - sendSum - stay;
+  const loan = loans[0] || null;
+  const after = loan ? Math.max(0, loan.balance - diff) : null;
+  return { rows, stay, sendSum, sal, extra, inSum, diff, loan, after, room: loan && loan.limit_amount ? loan.limit_amount - after : null };
+}
+
+let ttOpen = new Set(), ttEdit = null;
+function ttFold(key, title, right, body, editable = true) {
+  const open = ttOpen.has(key) || ttEdit === key;
+  return `<details class="tt-fold" ${open ? 'open' : ''} ontoggle="this.open ? ttOpen.add('${key}') : ttOpen.delete('${key}')">
+    <summary><span>${title}</span><span class="num">${right}</span></summary>
+    <div class="tt-body">${body}${editable && ttEdit !== key ? `<button class="linkish tt-edit" onclick="ttEdit='${key}'; renderPlan()">수정</button>` : ''}</div></details>`;
+}
+const ttSave = key => `<div class="tt-btns"><button class="btn" onclick="ttSaveEdit('${key}')">저장</button><button class="btn quiet" onclick="ttEdit=null; renderPlan()">취소</button></div><div class="err" id="tt-err"></div>`;
+function destOptions(sel) {
+  return accounts.map(a => `<option value="acc:${a.id}" ${sel === 'acc:' + a.id ? 'selected' : ''}>${esc(a.name)}</option>`).join('')
+    + Object.keys(CARD_METHOD).map(n => `<option value="${n}" ${sel === n ? 'selected' : ''}>${n}카드</option>`).join('');
+}
+const destKey = i => { const a = accOfItem(i); return a ? 'acc:' + a.id : methodOf(i); };
+function transferHtml() {
+  if (!accounts.length) return '';
+  const t = transferOf(viewBM), sd = salaryDate(viewBM);
+  const salName = (accounts.find(a => a.is_salary) || { name: '월급통장' }).name;
+  let h = `<div class="tt">
+    <div class="tt-h"><strong>${mdKo(sd)}(${dow(sd)}) ${esc(salName)}에서 보낼 돈</strong><span class="num">${won(t.sendSum)}</span></div>
+    ${t.rows.filter(r => !r.a.is_salary && r.out > 0).map(r => `<div class="tt-row${r.send ? '' : ' zero'}"><span>${esc(r.a.name)}</span><b class="num">${r.send ? won(r.send) : '보낼 돈 없음'}</b></div>`).join('')}
+    ${t.stay ? `<div class="tt-row stay"><span>${esc(salName)}에 남겨두기</span><b class="num">${won(t.stay)}</b></div>` : ''}
+    ${t.loan ? `<div class="tt-loan${t.diff < 0 ? ' minus' : ''}"><b>${t.diff < 0 ? `마통에서 꺼내기 ${won(-t.diff)}` : t.diff > 0 ? `마통에 넣기 ${won(t.diff)}` : '마통은 그대로'}</b>
+      <span class="num">잔액 ${won(t.loan.balance)} → ${won(t.after)}${t.room != null ? ` · 한도까지 ${won(t.room)}` : ''}</span></div>` : ''}
+  </div>`;
+  // 들어오는 돈
+  const inBody = ttEdit === 'in'
+    ? `<label class="label" for="tt-sal">급여</label>${moneyInput('tt-sal', comma(t.sal))}<label class="label" for="tt-extra">그 밖에 넣을 돈</label>${moneyInput('tt-extra', t.extra ? comma(t.extra) : '')}<p class="hint">증권 현금, 돌려받은 돈처럼 이번에 같이 쓸 돈</p>${ttSave('in')}`
+    : `<div class="tt-li"><span>급여</span><span class="num">${won(t.sal)}</span></div><div class="tt-li"><span>그 밖에 넣을 돈</span><span class="num">${won(t.extra)}</span></div>`;
+  h += ttFold('in', '들어오는 돈', won(t.inSum), inBody);
+  // 통장에 이미 있는 돈
+  const others = t.rows.filter(r => !r.a.is_salary);
+  const haveBody = ttEdit === 'have'
+    ? others.map(r => `<label class="label" for="tt-have-${r.a.id}">${esc(r.a.name)}</label>${moneyInput('tt-have-' + r.a.id, r.have ? comma(r.have) : '')}`).join('') + ttSave('have')
+    : others.map(r => `<div class="tt-li"><span>${esc(r.a.name)}</span><span class="num">${won(r.have)}</span></div>`).join('');
+  h += ttFold('have', '통장에 이미 있는 돈', won(others.reduce((s, r) => s + r.have, 0)), haveBody);
+  // 이번 달 나갈 돈 (통장별)
+  let outBody;
+  if (ttEdit === 'out') {
+    const act = items.filter(i => itemActive(i, viewBM));
+    outBody = t.rows.map(r => `<div class="tt-grp"><input class="input tt-name" id="tt-acc-${r.a.id}" value="${esc(r.a.name)}" aria-label="통장 이름">
+      ${r.a.is_salary ? '' : `<label class="label" for="tt-fill-${r.a.id}">매달 채울 금액 <em>(비우면 항목 합계)</em></label>${moneyInput('tt-fill-' + r.a.id, r.a.fill_amount != null ? comma(r.a.fill_amount) : '')}`}
+      ${act.filter(i => accOfItem(i) === r.a).map(i => `<div class="tt-sel"><span>${esc(i.name)}</span><select class="input" data-item="${i.id}">${destOptions(destKey(i))}</select></div>`).join('')}
+      ${CARDS.filter(c => c.account_id === r.a.id).map(c => `<div class="tt-sel"><span>${esc(c.name)}카드 카드값 <em>나가는 통장</em></span><select class="input" data-card="${c.id}">${accounts.map(a => `<option value="${a.id}" ${a.id === c.account_id ? 'selected' : ''}>${esc(a.name)}</option>`).join('')}</select></div>`).join('')}
+    </div>`).join('')
+      + (() => { const onCard = act.filter(i => !accOfItem(i)); return onCard.length ? `<div class="tt-grp"><b>카드로 나가는 항목</b>${onCard.map(i => `<div class="tt-sel"><span>${esc(i.name)}</span><select class="input" data-item="${i.id}">${destOptions(destKey(i))}</select></div>`).join('')}</div>` : ''; })()
+      + ttSave('out');
+  } else {
+    outBody = t.rows.filter(r => r.out > 0).map(r => `<div class="tt-grp"><div class="tt-gh"><b>${esc(r.a.name)}</b><b class="num">${won(r.out)}</b></div>
+      ${r.a.fill_amount != null ? `<div class="tt-li"><span>매달 채우기</span><span class="num">${won(r.a.fill_amount)}</span></div>` : r.its.map(x => `<div class="tt-li"><span>${esc(x.name)}</span><span class="num">${won(x.v)}</span></div>`).join('')}
+      ${r.cards.map(x => `<div class="tt-li"><span>${esc(x.name)}${x.sure ? '' : ' <em>(예상)</em>'}</span><span class="num">${won(x.v)}</span></div>`).join('')}</div>`).join('');
+  }
+  h += ttFold('out', '이번 달 나갈 돈', won(t.rows.reduce((s, r) => s + r.out, 0)), outBody);
+  return h;
+}
+async function ttSaveEdit(key) {
+  const err = m => { document.getElementById('tt-err').textContent = m; };
+  try {
+    if (key === 'in') {
+      const sal = num(document.getElementById('tt-sal').value), extra = num(document.getElementById('tt-extra').value);
+      const now = new Date().toISOString();
+      const r1 = await db.from('salaries').upsert({ bill_month: viewBM, amount: sal, confirmed_at: now, updated_at: now }); if (r1.error) throw r1.error;
+      const r2 = await db.from('plan_months').upsert({ bill_month: viewBM, extra_in: extra, updated_at: now }); if (r2.error) throw r2.error;
+    } else if (key === 'have') {
+      const rows = accounts.filter(a => !a.is_salary).map(a => ({ account_id: a.id, bill_month: viewBM, amount: num(document.getElementById('tt-have-' + a.id).value), updated_at: new Date().toISOString() }));
+      const r = await db.from('account_balances').upsert(rows); if (r.error) throw r.error;
+    } else if (key === 'out') {
+      for (const a of accounts) {
+        const name = document.getElementById('tt-acc-' + a.id).value.trim() || a.name;
+        const fEl = document.getElementById('tt-fill-' + a.id);
+        const fill = fEl && fEl.value.trim() ? num(fEl.value) : null;
+        if (name !== a.name || (!a.is_salary && fill !== a.fill_amount)) {
+          const r = await db.from('accounts').update(a.is_salary ? { name } : { name, fill_amount: fill }).eq('id', a.id); if (r.error) throw r.error;
+        }
+      }
+      for (const s of document.querySelectorAll('#plan select[data-item]')) {
+        const i = items.find(x => x.id === Number(s.dataset.item)); if (!i || s.value === destKey(i)) continue;
+        const patch = s.value.startsWith('acc:') ? { account_id: Number(s.value.slice(4)), method: '계좌' } : { account_id: null, method: s.value };
+        const r = await db.from('plan_items').update(patch).eq('id', i.id); if (r.error) throw r.error;
+      }
+      for (const s of document.querySelectorAll('#plan select[data-card]')) {
+        const c = card(s.dataset.card); if (!c || Number(s.value) === c.account_id) continue;
+        const r = await db.from('cards').update({ account_id: Number(s.value) }).eq('id', c.id); if (r.error) throw r.error;
+      }
+      CARDS = [];   // 카드 정보도 새로 받기
+    }
+  } catch (e) { console.error(e); err('저장하지 못했어요. 다시 눌러 주세요.'); return; }
+  ttEdit = null; toast('저장했어요'); await load();
+}
+
 function renderPlan() {
   const box = document.getElementById('plan');
   if (tab !== 'plan') { box.innerHTML = ''; return; }
   const p = planOf(viewBM);
+  const top = transferHtml();
   const salTag = p.sal.confirmed ? '<span class="chip">확인함</span>' : p.sal.carried ? '<span class="chip">지난달 금액</span>' : '';
   let html = `<button class="pl" onclick="openSalary(${viewBM})"><span class="n">급여${salTag}</span><span class="v num">${p.sal.amount ? won(p.sal.amount) : '적기'}</span></button>`;
 
@@ -1866,15 +2023,7 @@ function renderPlan() {
   else if (plannedLeft > 0) tip = [`예산대로 쓰면 ${won(plannedLeft)} 더 모을 수 있어요`, '카드값이 확정되면 실제로 남는 돈을 알려 드려요.'];
   if (tip) html += `<div class="tip"><b>${tip[0]}</b>${tip[1]}</div>`;
 
-  // 급여 들어오면 옮길 돈
-  const sd = salaryDate(viewBM);
-  html += `<div class="pl-h" style="margin-top:12px"><strong>${mdKo(sd)}(${dow(sd)}) 급여 들어오면 옮길 돈</strong><span class="num">${won(p.moved)}</span></div>`;
-  p.transfers.forEach(t => {
-    html += `<div class="pl child"><span class="n">${esc(t.name)}</span><span class="v num">${won(t.v)}</span>${t.sub ? `<span class="s">${esc(t.sub)}</span>` : ''}</div>`;
-  });
-  if (p.stayMain) html += `<div class="pl child"><span class="n">월급 통장에 남겨 둘 돈</span><span class="v num">${won(p.stayMain)}</span>
-    <span class="s">월급 통장에서 나가는 고정비</span></div>`;
-  box.innerHTML = html;
+  box.innerHTML = top ? top + ttFold('manage', '항목 관리', '', html, false) : html;
 }
 
 // 급여명세서 알림이 오면 확인 요청
@@ -1986,7 +2135,8 @@ async function saveLoan() {
 
 let editMethod = '계좌';
 function methodPick() {
-  return METHODS.map(m => `<button type="button" class="${m === editMethod ? 'sel' : ''}" onclick="editMethod='${m}';document.getElementById('method-pick').innerHTML=methodPick()">${m}</button>`).join('');
+  const list = accounts.length ? accounts.map(a => ['acc:' + a.id, a.name]).concat(Object.keys(CARD_METHOD).map(n => [n, n + '카드'])) : METHODS.map(m => [m, m]);
+  return list.map(([k, l]) => `<button type="button" class="${k === editMethod ? 'sel' : ''}" onclick="editMethod='${k}';document.getElementById('method-pick').innerHTML=methodPick()">${esc(l)}</button>`).join('');
 }
 function monthOptions(sel) {
   let o = '';
@@ -1995,7 +2145,9 @@ function monthOptions(sel) {
 }
 function openItemEdit(kind, id, presetMethod) {
   const i = id ? items.find(x => x.id === id) : null;
-  editMethod = i ? methodOf(i) : (presetMethod || (kind === 'subscription' ? SUB_TARGET : '고정비 통장'));
+  editMethod = accounts.length
+    ? (i ? destKey(i) : presetMethod || 'acc:' + ((kind === 'subscription' ? accByKey('party') : kind === 'saving' ? accByKey('salary') : accByKey('fixed')) || accounts[0]).id)
+    : (i ? methodOf(i) : (presetMethod || (kind === 'subscription' ? SUB_TARGET : '고정비 통장')));
   const meta = KINDS[kind];
   let fields;
   if (kind === 'sinking') {
@@ -2013,7 +2165,7 @@ function openItemEdit(kind, id, presetMethod) {
         <div><label class="label" for="it-day">나가는 날</label><input class="input" id="it-day" inputmode="numeric" placeholder="25" value="${i && i.pay_day ? i.pay_day : ''}" style="font-size:16px"></div>
         <div></div>
       </div>
-      ${kind === 'saving' ? '' : `<span class="label">어디서 나가요</span>
+      ${kind === 'saving' && !accounts.length ? '' : `<span class="label">어디서 나가요</span>
       <div class="pick" id="method-pick">${methodPick()}</div>
       <p class="hint">통장을 고르면 급여 들어올 때 그 통장으로 옮길 돈에 더해져요. 카드를 고르면 매달 나가는 날 그 카드값으로 잡혀요.</p>`}`;
   }
@@ -2036,12 +2188,18 @@ async function saveItem(kind, id) {
     row.total = num(document.getElementById('it-total').value);
     row.end_month = Number(document.getElementById('it-end').value);
     row.amount = 0; row.method = '고정비 통장';
+    if (accounts.length) row.account_id = (accOfItem(id ? items.find(x => x.id === id) : { kind: 'sinking' }) || accounts[0]).id;
     if (row.total <= 0) { err.textContent = '목표 금액을 적어 주세요.'; return; }
   } else {
     row.amount = num(document.getElementById('it-amount').value);
     row.total = kind === 'subscription' ? (num(document.getElementById('it-total').value) || row.amount) : null;
     row.pay_day = parseInt(document.getElementById('it-day').value, 10) || null;
     row.method = kind === 'saving' ? '고정비 통장' : editMethod;
+    if (accounts.length) {
+      if (editMethod.startsWith('acc:')) { row.account_id = Number(editMethod.slice(4)); row.method = '계좌'; }
+      else if (kind === 'saving') { row.account_id = (accByKey('salary') || accounts[0]).id; row.method = '계좌'; }
+      else { row.account_id = null; row.method = editMethod; }
+    }
     if (row.amount <= 0) { err.textContent = '금액을 적어 주세요.'; return; }
   }
   let res;
