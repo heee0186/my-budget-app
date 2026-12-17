@@ -634,7 +634,7 @@ async function load(tries = 0) {
     const payPage = off => db.from('payments').select('*').eq('hidden', false)
       .gte('paid_at', from + 'T00:00:00+09:00').lt('paid_at', to + 'T00:00:00+09:00')
       .order('paid_at', { ascending: false }).range(off, off + 999);
-    const [p0, b, sa, it, lo, rr, bl, s, ca, cr, cb, ac, ab, pm] = await Promise.all([
+    const [p0, b, sa, it, lo, rr, bl, s, ca, cr, cb, ac, ab, pm, cd] = await Promise.all([
       payPage(0),
       db.from('budgets').select('*'),
       db.from('salaries').select('*'),
@@ -648,7 +648,8 @@ async function load(tries = 0) {
       db.from('category_budgets').select('*'),
       db.from('accounts').select('*').order('sort').order('id'),
       db.from('account_balances').select('*'),
-      db.from('plan_months').select('*')
+      db.from('plan_months').select('*'),
+      db.from('cards').select('*').order('sort')   // 저장해 둔 카드 정보가 옛것일 수 있어서 매번 새로
     ]);
     if (p0.error) throw p0.error;
     if (b.error) throw b.error;
@@ -659,6 +660,7 @@ async function load(tries = 0) {
       all.push(...data); last = data;
     }
     if (seq !== loadSeq) return;
+    if (!cd.error && cd.data && cd.data.length) CARDS = cd.data;
     rules = rr.error ? [] : (rr.data || []);
     accounts = ac.error ? [] : (ac.data || []); accBalances = ab.error ? [] : (ab.data || []); planMonths = pm.error ? [] : (pm.data || []);
     cats = ca.error ? [] : (ca.data || []); catRules = cr.error ? [] : (cr.data || []); catBudgets = cb.error ? [] : (cb.data || []);
