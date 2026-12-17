@@ -346,6 +346,9 @@
   .sn-h .num { font-size: 13px; color: var(--ink-2); }
   .sn-list { margin-top: 4px; } .sn-list em { font-style: normal; font-size: 13px; color: var(--ink-3); }
   .sn-stay { color: var(--ink-2); }
+  .sn-p { white-space: nowrap; }
+  .sn-card { font-weight: 600; color: var(--ink); }
+  .sn-done .sn-card { color: var(--ink-3); }
   .sn-ck { width: 28px; height: 28px; border-radius: 50%; border: 1.5px solid var(--rule, #d6d6d0); background: #fff; color: transparent; font-size: 14px; font-weight: 700; line-height: 1; padding: 0; }
   .sn-ck.on { background: #1f9d55; border-color: #1f9d55; color: #fff; }
   .sn-done > span:not(.d), .sn-done .v { color: var(--ink-3); }
@@ -1317,13 +1320,21 @@ function openSoon() {
     ${t ? `<div class="sn-h"><b>${esc(salAcc ? salAcc.name : '월급통장')}에서 보낼 돈</b><span class="num">${(() => { const n = sendRows.filter(r => r.send).length, k = sendRows.filter(r => r.send && sentOf(d.bm).includes(r.a.id)).length; return n && k === n ? '다 옮겼어요 ✓' : (k ? `${k}/${n} 옮김 · ` : '') + won(t.sendSum); })()}</span></div>
       <ul class="pay-list sn-list">
         ${sendRows.map(r => { const on = r.send && sentOf(d.bm).includes(r.a.id);
-          return `<li class="${on ? 'sn-done' : ''}"><span class="d">${r.send && !soonEdit ? `<button type="button" class="sn-ck${on ? ' on' : ''}" aria-pressed="${on}" aria-label="${esc(r.a.name)} 옮겼어요" onclick="toggleSent(${d.bm}, ${r.a.id})">✓</button>` : ''}</span><span>${nameCell(r.a)}</span><span class="v num">${r.send ? won(r.send) : '<em>보낼 돈 없음</em>'}</span></li>`; }).join('')}
+          return `<li class="${on ? 'sn-done' : ''}"><span class="d">${r.send && !soonEdit ? `<button type="button" class="sn-ck${on ? ' on' : ''}" aria-pressed="${on}" aria-label="${esc(r.a.name)} 옮겼어요" onclick="toggleSent(${d.bm}, ${r.a.id})">✓</button>` : ''}</span><span>${nameCell(r.a)}${sendWhat(r)}</span><span class="v num">${r.send ? won(r.send) : '<em>보낼 돈 없음</em>'}</span></li>`; }).join('')}
         ${t.stay && salAcc ? `<li class="sn-stay"><span class="d"></span><span>${soonEdit ? nameCell(salAcc) + '<em>에 남겨두기</em>' : esc(salAcc.name) + '에 남겨두기'}</span><span class="v num">${won(t.stay)}</span></li>` : ''}
       </ul>
       ${soonEdit ? `<div class="tt-btns"><button class="btn" onclick="saveSoonNames()">저장</button><button class="btn quiet" onclick="soonEdit=false; openSoon()">취소</button></div><div class="err" id="sn-err"></div>`
         : `<button class="linkish sn-edit" onclick="soonEdit=true; openSoon()">통장 이름 고치기</button>`}` : ''}
     <button class="btn" onclick="closeSheet(); viewBM = ${d.bm}; render(); load();">내역 자세히 보기</button>
   `);
+}
+// 보낼 돈 줄 밑에: 어떤 카드값이 이 통장에서 나가는지 (제일 중요), 그 밖의 것, 통장에 이미 있는 돈
+function sendWhat(r) {
+  const parts = r.cards.filter(c => c.v > 0 && !r.a.name.includes(c.name.replace(/카드 .*$/, ''))).map(c => `<b class="sn-card">${esc(c.name.replace(/카드 .*$/, ''))} 카드값 <span class="num">${won(c.v)}</span></b>`);
+  const rest = r.a.fill_amount != null ? r.a.fill_amount : r.itemSum;
+  if (rest > 0) parts.push(r.a.fill_amount != null ? `채워두기 <span class="num">${won(rest)}</span>` : `${r.its.length === 1 ? esc(r.its[0].name) : `고정비 ${r.its.length}개`} <span class="num">${won(rest)}</span>`);
+  if (r.have > 0 && r.send) parts.push(`있는 돈 <span class="num">−${won(Math.min(r.have, r.out))}</span>`);
+  return parts.length ? `<span class="acct sn-what">${parts.map(x => `<span class="sn-p">${x}</span>`).join(' · ')}</span>` : '';
 }
 const sentOf = bm => { const r = planMonths.find(x => x.bill_month === bm); return (r && r.sent) || []; };
 async function toggleSent(bm, aid) {
