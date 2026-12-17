@@ -346,6 +346,9 @@
   .sn-h .num { font-size: 13px; color: var(--ink-2); }
   .sn-list { margin-top: 4px; } .sn-list em { font-style: normal; font-size: 13px; color: var(--ink-3); }
   .sn-stay { color: var(--ink-2); }
+  .sn-ck { width: 28px; height: 28px; border-radius: 50%; border: 1.5px solid var(--rule, #d6d6d0); background: #fff; color: transparent; font-size: 14px; font-weight: 700; line-height: 1; padding: 0; }
+  .sn-ck.on { background: #1f9d55; border-color: #1f9d55; color: #fff; }
+  .sn-done > span:not(.d), .sn-done .v { color: var(--ink-3); }
   .sn-edit { margin-top: 10px; display: inline-block; }
   .tt-name-in { margin: 0; height: 40px; font-size: 15px; }
   .back-link { padding: 0; font: inherit; color: var(--ink); text-decoration: underline; text-underline-offset: 3px; min-height: 28px; }
@@ -1311,15 +1314,27 @@ function openSoon() {
     <h3 id="sheet-title" tabindex="-1">${M(d.bm)}월 카드값 <span class="num">${won(d.total)}</span></h3>
     <ul class="pay-list" style="margin-top:12px">${d.items.map(x => { const cy = cycleOf(x.c.id, d.bm), pd = payDate(x.c.id, d.bm);
       return `<li><span class="d">${Number(pd.slice(5, 7))}/${Number(pd.slice(8))}</span><span>${esc(x.c.name)}<span class="acct">${Number(cy.start.slice(5, 7))}/${Number(cy.start.slice(8))} ~ ${Number(cy.end.slice(5, 7))}/${Number(cy.end.slice(8))} 사용분 · ${x.sure ? '카드사 청구액' : '기록 기준'}${x.back ? ` · <button type="button" class="back-link" onclick="openBackList('${x.c.id}', ${d.bm})">받을 돈 ${won(x.back)}${x.back > x.got ? ` (아직 ${won(x.back - x.got)})` : ''} ›</button>` : ''}</span></span><span class="v num">${won(x.v)}</span></li>`; }).join('')}</ul>
-    ${t ? `<div class="sn-h"><b>${esc(salAcc ? salAcc.name : '월급통장')}에서 보낼 돈</b><span class="num">${won(t.sendSum)}</span></div>
+    ${t ? `<div class="sn-h"><b>${esc(salAcc ? salAcc.name : '월급통장')}에서 보낼 돈</b><span class="num">${(() => { const n = sendRows.filter(r => r.send).length, k = sendRows.filter(r => r.send && sentOf(d.bm).includes(r.a.id)).length; return n && k === n ? '다 옮겼어요 ✓' : (k ? `${k}/${n} 옮김 · ` : '') + won(t.sendSum); })()}</span></div>
       <ul class="pay-list sn-list">
-        ${sendRows.map(r => `<li><span class="d"></span><span>${nameCell(r.a)}</span><span class="v num">${r.send ? won(r.send) : '<em>보낼 돈 없음</em>'}</span></li>`).join('')}
+        ${sendRows.map(r => { const on = r.send && sentOf(d.bm).includes(r.a.id);
+          return `<li class="${on ? 'sn-done' : ''}"><span class="d">${r.send && !soonEdit ? `<button type="button" class="sn-ck${on ? ' on' : ''}" aria-pressed="${on}" aria-label="${esc(r.a.name)} 옮겼어요" onclick="toggleSent(${d.bm}, ${r.a.id})">✓</button>` : ''}</span><span>${nameCell(r.a)}</span><span class="v num">${r.send ? won(r.send) : '<em>보낼 돈 없음</em>'}</span></li>`; }).join('')}
         ${t.stay && salAcc ? `<li class="sn-stay"><span class="d"></span><span>${soonEdit ? nameCell(salAcc) + '<em>에 남겨두기</em>' : esc(salAcc.name) + '에 남겨두기'}</span><span class="v num">${won(t.stay)}</span></li>` : ''}
       </ul>
       ${soonEdit ? `<div class="tt-btns"><button class="btn" onclick="saveSoonNames()">저장</button><button class="btn quiet" onclick="soonEdit=false; openSoon()">취소</button></div><div class="err" id="sn-err"></div>`
         : `<button class="linkish sn-edit" onclick="soonEdit=true; openSoon()">통장 이름 고치기</button>`}` : ''}
     <button class="btn" onclick="closeSheet(); viewBM = ${d.bm}; render(); load();">내역 자세히 보기</button>
   `);
+}
+const sentOf = bm => { const r = planMonths.find(x => x.bill_month === bm); return (r && r.sent) || []; };
+async function toggleSent(bm, aid) {
+  let r = planMonths.find(x => x.bill_month === bm);
+  const before = r ? (r.sent || []).slice() : null;
+  if (!r) { r = { bill_month: bm, extra_in: 0, sent: [] }; planMonths.push(r); }
+  r.sent = (r.sent || []).includes(aid) ? r.sent.filter(x => x !== aid) : [...(r.sent || []), aid];
+  const st = document.getElementById('sheet').scrollTop; openSoon(); document.getElementById('sheet').scrollTop = st;
+  const { error } = await db.from('plan_months').upsert({ bill_month: bm, extra_in: r.extra_in || 0, sent: r.sent, updated_at: new Date().toISOString() });
+  if (error) { console.error(error); if (before) r.sent = before; else planMonths = planMonths.filter(x => x !== r); toast('저장하지 못했어요. 다시 눌러 주세요.'); openSoon(); return; }
+  saveCache();
 }
 async function saveSoonNames() {
   try {
