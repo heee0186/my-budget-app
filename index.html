@@ -341,6 +341,14 @@
   .tt-name { font-weight: 700; }
   .tt-sel { display: flex; align-items: center; gap: 10px; margin-top: 8px; font-size: 14px; } .tt-sel span { flex: 1; min-width: 0; } .tt-sel select { width: 52%; margin: 0; }
   .tt-edit { margin-top: 8px; } .tt-btns { display: flex; gap: 8px; margin-top: 14px; } .tt-btns .btn { margin-top: 0; }
+  .tt-folds { margin-top: 18px; }
+  .sn-h { margin-top: 22px; display: flex; justify-content: space-between; align-items: baseline; font-size: 15px; }
+  .sn-h .num { font-size: 13px; color: var(--ink-2); }
+  .sn-list { margin-top: 4px; } .sn-list em { font-style: normal; font-size: 13px; color: var(--ink-3); }
+  .sn-stay { color: var(--ink-2); }
+  .sn-edit { margin-top: 10px; display: inline-block; }
+  .tt-name-in { margin: 0; height: 40px; font-size: 15px; }
+  .back-link { padding: 0; font: inherit; color: var(--ink); text-decoration: underline; text-underline-offset: 3px; min-height: 28px; }
 </style>
 </head>
 <body>
@@ -370,7 +378,7 @@
     <button id="tab-plan" onclick="setTab('plan')">계획</button>
   </nav>
   <button class="banner" id="payslip" onclick="openSalary(salaryBillMonth())" hidden></button>
-  <button class="soon" id="soon" onclick="soonShowGot = false; openSoon()" hidden></button>
+  <button class="soon" id="soon" onclick="soonShowGot = false; soonEdit = false; openSoon()" hidden></button>
   <header class="head">
     <div>
       <h1 id="title"></h1>
@@ -1290,29 +1298,56 @@ function renderSoon(cur) {
 async function itemGot(pid, bm, on) { if (await setGot(pid, bm, on)) openItem(pid); }
 let soonShowGot = false;
 async function soonGot(pid, bm, on) { if (pid === null || await setGot(pid, bm, on)) { const st = document.getElementById('sheet').scrollTop; openSoon(); document.getElementById('sheet').scrollTop = st; } }
+let soonEdit = false, backCard = null;
 function openSoon() {
   const d = soonData(); if (!d) return;
   const sal = salaryDate(d.bm);
+  const t = accounts.length ? transferOf(d.bm) : null;
+  const salAcc = accounts.find(a => a.is_salary);
+  const sendRows = t ? t.rows.filter(r => !r.a.is_salary && r.out > 0) : [];
+  const nameCell = a => soonEdit ? `<input class="input tt-name-in" id="sn-${a.id}" value="${esc(a.name)}" aria-label="통장 이름">` : esc(a.name);
   openSheet(`
     <p class="lead" style="margin:0 0 2px">${mdKo(sal)}(${dow(sal)}) 급여로 내요</p>
     <h3 id="sheet-title" tabindex="-1">${M(d.bm)}월 카드값 <span class="num">${won(d.total)}</span></h3>
     <ul class="pay-list" style="margin-top:12px">${d.items.map(x => { const cy = cycleOf(x.c.id, d.bm), pd = payDate(x.c.id, d.bm);
-      return `<li><span class="d">${Number(pd.slice(5, 7))}/${Number(pd.slice(8))}</span><span>${esc(x.c.name)}<span class="acct">${Number(cy.start.slice(5, 7))}/${Number(cy.start.slice(8))} ~ ${Number(cy.end.slice(5, 7))}/${Number(cy.end.slice(8))} 사용분 · ${x.sure ? '카드사 청구액' : '기록 기준'}${x.back ? ` · 받을 돈 ${won(x.back)}` : ''}</span></span><span class="v num">${won(x.v)}</span></li>`; }).join('')}</ul>
-    ${(() => { const p = planOf(d.bm); if (!p.sal.amount) return ''; const left = p.sal.amount - p.setAside - d.total + d.back;
-      const yet = d.back - d.got;
-      return `<ul class="pay-list" style="margin-top:22px">
-        <li><span class="d"></span><span>급여</span><span class="v num">${won(p.sal.amount)}</span></li>
-        <li><span class="d"></span><span>미리 빼둘 돈</span><span class="v num">−${won(p.setAside)}</span></li>
-        <li><span class="d"></span><span>카드값</span><span class="v num">−${won(d.total)}</span></li>
-        ${d.back ? `<li><span class="d"></span><span>받을 돈<span class="acct">${d.got ? `받았어요 ${won(d.got)}` : ''}${d.got && yet ? ' · ' : ''}${yet ? `아직 ${won(yet)}` : ''}</span></span><span class="v num">+${won(d.back)}</span></li>
-        ${d.backRows.sort((a, b) => a.got - b.got).filter(r => !r.got || soonShowGot).map(r => `<li class="back-row"><span class="d"></span><span>${esc(r.p.memo || r.p.merchant || '')}<span class="acct">${esc(r.c.name)}${r.s.n > 1 ? ` · 할부 ${r.s.k}/${r.s.n}회` : r.p.auto ? ' · 매달' : ''}${r.p.reimbursed_by ? ' · ' + esc(r.p.reimbursed_by) : ''} · <span class="num">${won(r.amt)}</span></span></span><button type="button" class="got${r.got ? ' on' : ''}" aria-pressed="${r.got}" onclick="soonGot(${typeof r.p.id === 'string' ? `'${r.p.id}'` : r.p.id}, ${d.bm}, ${!r.got})">${r.got ? '✓ 받았어요' : '받았어요'}</button></li>`).join('')}
-        ${d.backRows.some(r => r.got) ? `<li class="back-row"><span class="d"></span><button type="button" class="linkish" onclick="soonShowGot = !soonShowGot; soonGot(null)">${soonShowGot ? '받은 것 접기' : `받은 것 ${d.backRows.filter(r => r.got).length}건 보기`}</button></li>` : ''}` : ''}
-        <li><span class="d"></span><span><b>남는 돈</b></span><span class="v num"><b>${won(left)}</b></span></li></ul>
-        ${yet > 0 ? `<p class="hint">아직 안 받은 ${won(yet)}까지 받으면 이렇게 남아요.</p>` : ''}
-        ${left > 0 ? `<p class="hint">${won(left)}은 추가로 저축할 수 있어요.</p>` : `<p class="hint">${won(-left)} 모자라요. 다음 달 예산을 조금 줄여 보세요.</p>`}`; })()}
+      return `<li><span class="d">${Number(pd.slice(5, 7))}/${Number(pd.slice(8))}</span><span>${esc(x.c.name)}<span class="acct">${Number(cy.start.slice(5, 7))}/${Number(cy.start.slice(8))} ~ ${Number(cy.end.slice(5, 7))}/${Number(cy.end.slice(8))} 사용분 · ${x.sure ? '카드사 청구액' : '기록 기준'}${x.back ? ` · <button type="button" class="back-link" onclick="openBackList('${x.c.id}', ${d.bm})">받을 돈 ${won(x.back)}${x.back > x.got ? ` (아직 ${won(x.back - x.got)})` : ''} ›</button>` : ''}</span></span><span class="v num">${won(x.v)}</span></li>`; }).join('')}</ul>
+    ${t ? `<div class="sn-h"><b>${esc(salAcc ? salAcc.name : '월급통장')}에서 보낼 돈</b><span class="num">${won(t.sendSum)}</span></div>
+      <ul class="pay-list sn-list">
+        ${sendRows.map(r => `<li><span class="d"></span><span>${nameCell(r.a)}</span><span class="v num">${r.send ? won(r.send) : '<em>보낼 돈 없음</em>'}</span></li>`).join('')}
+        ${t.stay && salAcc ? `<li class="sn-stay"><span class="d"></span><span>${soonEdit ? nameCell(salAcc) + '<em>에 남겨두기</em>' : esc(salAcc.name) + '에 남겨두기'}</span><span class="v num">${won(t.stay)}</span></li>` : ''}
+      </ul>
+      ${soonEdit ? `<div class="tt-btns"><button class="btn" onclick="saveSoonNames()">저장</button><button class="btn quiet" onclick="soonEdit=false; openSoon()">취소</button></div><div class="err" id="sn-err"></div>`
+        : `<button class="linkish sn-edit" onclick="soonEdit=true; openSoon()">통장 이름 고치기</button>`}` : ''}
     <button class="btn" onclick="closeSheet(); viewBM = ${d.bm}; render(); load();">내역 자세히 보기</button>
   `);
 }
+async function saveSoonNames() {
+  try {
+    for (const a of accounts) {
+      const el = document.getElementById('sn-' + a.id); if (!el) continue;
+      const name = el.value.trim(); if (!name || name === a.name) continue;
+      const { error } = await db.from('accounts').update({ name }).eq('id', a.id); if (error) throw error;
+      a.name = name;
+    }
+  } catch (e) { console.error(e); document.getElementById('sn-err').textContent = '저장하지 못했어요. 다시 눌러 주세요.'; return; }
+  soonEdit = false; saveCache(); render(); toast('통장 이름을 고쳤어요'); openSoon();
+}
+// 카드값 화면에서 '받을 돈 ›'을 누르면: 그 카드의 그 달 받을 돈. 아직 안 받은 것만, 받은 건 접어서
+function openBackList(cid, bm) {
+  backCard = cid;
+  const d = soonData(); if (!d) return;
+  const rows = d.backRows.filter(r => r.c.id === cid), yet = rows.filter(r => !r.got), done = rows.filter(r => r.got);
+  const row = r => `<li class="back-row"><span class="d"></span><span>${esc(r.p.memo || r.p.merchant || '')}<span class="acct">${r.s.n > 1 ? `할부 ${r.s.k}/${r.s.n}회 · ` : r.p.auto ? '매달 · ' : ''}${r.p.reimbursed_by ? esc(r.p.reimbursed_by) + ' · ' : ''}<span class="num">${won(r.amt)}</span></span></span><button type="button" class="got${r.got ? ' on' : ''}" aria-pressed="${r.got}" onclick="backGot(${typeof r.p.id === 'string' ? `'${r.p.id}'` : r.p.id}, ${bm}, ${!r.got})">${r.got ? '✓ 받았어요' : '받았어요'}</button></li>`;
+  const st = sheetOpen ? document.getElementById('sheet').scrollTop : 0;
+  openSheet(`
+    <h3 id="sheet-title" tabindex="-1">${esc(card(cid).name)} ${M(bm)}월분 받을 돈</h3>
+    <p class="lead">${won(rows.reduce((a, r) => a + r.amt, 0))}${yet.length ? ` · 아직 ${won(yet.reduce((a, r) => a + r.amt, 0))}` : ' · 다 받았어요'}</p>
+    <ul class="pay-list">${yet.map(row).join('') || '<li><span class="d"></span><span class="hint">아직 안 받은 게 없어요 👍</span></li>'}
+      ${done.length ? `<li class="back-row"><span class="d"></span><button type="button" class="linkish" onclick="soonShowGot = !soonShowGot; openBackList('${cid}', ${bm})">${soonShowGot ? '받은 것 접기' : `받은 것 ${done.length}건 보기`}</button></li>${soonShowGot ? done.map(row).join('') : ''}` : ''}</ul>
+  `, null, null, 'openSoon()');
+  if (st) document.getElementById('sheet').scrollTop = st;
+}
+async function backGot(pid, bm, on) { if (await setGot(pid, bm, on)) openBackList(backCard, bm); }
 
 function ago(ts) {
   const h = (Date.now() - new Date(ts).getTime()) / 36e5;
@@ -1888,26 +1923,19 @@ function destOptions(sel) {
 const destKey = i => { const a = accOfItem(i); return a ? 'acc:' + a.id : methodOf(i); };
 function transferHtml() {
   if (!accounts.length) return '';
-  const t = transferOf(viewBM), sd = salaryDate(viewBM);
-  const salName = (accounts.find(a => a.is_salary) || { name: '월급통장' }).name;
-  let h = `<div class="tt">
-    <div class="tt-h"><strong>${mdKo(sd)}(${dow(sd)}) ${esc(salName)}에서 보낼 돈</strong><span class="num">${won(t.sendSum)}</span></div>
-    ${t.rows.filter(r => !r.a.is_salary && r.out > 0).map(r => `<div class="tt-row${r.send ? '' : ' zero'}"><span>${esc(r.a.name)}</span><b class="num">${r.send ? won(r.send) : '보낼 돈 없음'}</b></div>`).join('')}
-    ${t.stay ? `<div class="tt-row stay"><span>${esc(salName)}에 남겨두기</span><b class="num">${won(t.stay)}</b></div>` : ''}
-    ${t.loan ? `<div class="tt-loan${t.diff < 0 ? ' minus' : ''}"><b>${t.diff < 0 ? `마통에서 꺼내기 ${won(-t.diff)}` : t.diff > 0 ? `마통에 넣기 ${won(t.diff)}` : '마통은 그대로'}</b>
-      <span class="num">잔액 ${won(t.loan.balance)} → ${won(t.after)}${t.room != null ? ` · 한도까지 ${won(t.room)}` : ''}</span></div>` : ''}
-  </div>`;
-  // 들어오는 돈
-  const inBody = ttEdit === 'in'
-    ? `<label class="label" for="tt-sal">급여</label>${moneyInput('tt-sal', comma(t.sal))}<label class="label" for="tt-extra">그 밖에 넣을 돈</label>${moneyInput('tt-extra', t.extra ? comma(t.extra) : '')}<p class="hint">증권 현금, 돌려받은 돈처럼 이번에 같이 쓸 돈</p>${ttSave('in')}`
-    : `<div class="tt-li"><span>급여</span><span class="num">${won(t.sal)}</span></div><div class="tt-li"><span>그 밖에 넣을 돈</span><span class="num">${won(t.extra)}</span></div>`;
-  h += ttFold('in', '들어오는 돈', won(t.inSum), inBody);
+  const t = transferOf(viewBM);
+  let h = '';
   // 통장에 이미 있는 돈
   const others = t.rows.filter(r => !r.a.is_salary);
   const haveBody = ttEdit === 'have'
     ? others.map(r => `<label class="label" for="tt-have-${r.a.id}">${esc(r.a.name)}</label>${moneyInput('tt-have-' + r.a.id, r.have ? comma(r.have) : '')}`).join('') + ttSave('have')
     : others.map(r => `<div class="tt-li"><span>${esc(r.a.name)}</span><span class="num">${won(r.have)}</span></div>`).join('');
   h += ttFold('have', '통장에 이미 있는 돈', won(others.reduce((s, r) => s + r.have, 0)), haveBody);
+  // 그 밖에 넣을 돈
+  const exBody = ttEdit === 'in'
+    ? `${moneyInput('tt-extra', t.extra ? comma(t.extra) : '')}<p class="hint">증권 현금, 돌려받은 돈처럼 이번에 같이 쓸 돈</p>${ttSave('in')}`
+    : `<p class="hint" style="margin:0">증권 현금, 돌려받은 돈처럼 이번에 같이 쓸 돈</p>`;
+  h += ttFold('in', '그 밖에 넣을 돈', won(t.extra), exBody);
   // 이번 달 나갈 돈 (통장별)
   let outBody;
   if (ttEdit === 'out') {
@@ -1924,16 +1952,15 @@ function transferHtml() {
       ${r.a.fill_amount != null ? `<div class="tt-li"><span>매달 채우기</span><span class="num">${won(r.a.fill_amount)}</span></div>` : r.its.map(x => `<div class="tt-li"><span>${esc(x.name)}</span><span class="num">${won(x.v)}</span></div>`).join('')}
       ${r.cards.map(x => `<div class="tt-li"><span>${esc(x.name)}${x.sure ? '' : ' <em>(예상)</em>'}</span><span class="num">${won(x.v)}</span></div>`).join('')}</div>`).join('');
   }
-  h += ttFold('out', '이번 달 나갈 돈', won(t.rows.reduce((s, r) => s + r.out, 0)), outBody);
+  h += ttFold('out', '통장별 나갈 돈', won(t.rows.reduce((s, r) => s + r.out, 0)), outBody);
   return h;
 }
 async function ttSaveEdit(key) {
   const err = m => { document.getElementById('tt-err').textContent = m; };
   try {
     if (key === 'in') {
-      const sal = num(document.getElementById('tt-sal').value), extra = num(document.getElementById('tt-extra').value);
+      const extra = num(document.getElementById('tt-extra').value);
       const now = new Date().toISOString();
-      const r1 = await db.from('salaries').upsert({ bill_month: viewBM, amount: sal, confirmed_at: now, updated_at: now }); if (r1.error) throw r1.error;
       const r2 = await db.from('plan_months').upsert({ bill_month: viewBM, extra_in: extra, updated_at: now }); if (r2.error) throw r2.error;
     } else if (key === 'have') {
       const rows = accounts.filter(a => !a.is_salary).map(a => ({ account_id: a.id, bill_month: viewBM, amount: num(document.getElementById('tt-have-' + a.id).value), updated_at: new Date().toISOString() }));
@@ -2023,7 +2050,7 @@ function renderPlan() {
   else if (plannedLeft > 0) tip = [`예산대로 쓰면 ${won(plannedLeft)} 더 모을 수 있어요`, '카드값이 확정되면 실제로 남는 돈을 알려 드려요.'];
   if (tip) html += `<div class="tip"><b>${tip[0]}</b>${tip[1]}</div>`;
 
-  box.innerHTML = top ? top + ttFold('manage', '항목 관리', '', html, false) : html;
+  box.innerHTML = html + (top ? `<div class="tt-folds">${top}<p class="hint">이 세 가지로 카드값 화면의 ‘보낼 돈’을 계산해요.</p></div>` : '');
 }
 
 // 급여명세서 알림이 오면 확인 요청
