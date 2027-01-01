@@ -19,6 +19,7 @@
     --rule: #e2e2dd;      /* 구분선 */
     --track: #e9e9e4;     /* 빈 막대 */
     --lotte: #da291c; --nh: #00965e; --samsung: #1a3fa6;
+    --over: #da291c; --ok: #00965e;   /* 넘음·다 됨 색 (카드 색과 따로) */
   }
   * { box-sizing: border-box; }
   [hidden] { display: none !important; }
@@ -279,9 +280,9 @@
   .ct-sub { font-size: 11px; color: var(--ink-3); }
   .ct-amt { white-space: nowrap; }
   .cat-tiles.many .ctile { padding: 7px 8px 8px; } .cat-tiles.many .ct-amt { font-size: 14px; }
-  .over { color: var(--lotte); }
+  .over { color: var(--over); }
   .bang { display: inline-flex; width: 15px; height: 15px; border-radius: 8px; background: #c2410c; color: #fff; font-size: 10.5px; font-weight: 800; align-items: center; justify-content: center; margin-left: 4px; flex: none; }
-  .c-over { margin-left: 5px; padding: 0 6px; border-radius: 999px; background: var(--lotte); color: #fff; font-size: 11px; font-weight: 700; }
+  .c-over { margin-left: 5px; padding: 0 6px; border-radius: 999px; background: var(--over); color: #fff; font-size: 11px; font-weight: 700; }
   .crows { margin-top: 6px; }
   .crow { width: 100%; display: flex; align-items: center; gap: 10px; text-align: left; padding: 14px 0; border-bottom: 1px solid var(--rule, #e2e2dd); }
   .crow .cr-l { flex: 1; display: flex; flex-direction: column; } .crow .cr-l b { display: flex; align-items: center; font-size: 17px; }
@@ -304,7 +305,7 @@
   .cday b { font-size: 12px; color: var(--ink); font-weight: 600; min-height: 14px; }
   .cday:disabled { background: transparent; color: #c2c4c8; }
   .cday.l1 { background: #dcefe5; } .cday.l2 { background: #a9d9c0; } .cday.l3 { background: #5fb88f; }
-  .cday.today { outline: 2px solid var(--ink); } .cday.sel { box-shadow: inset 0 0 0 2px var(--nh); }
+  .cday.today { outline: 2px solid var(--ink); } .cday.sel { box-shadow: inset 0 0 0 2px var(--ok); }
   .cal-day { margin-top: 12px; padding: 10px 12px; border-radius: 12px; background: #f5f5f2; font-size: 14px; }
   .cal-day button { padding: 8px 0; border-bottom: 0; justify-content: space-between; color: var(--ink-2); }
   .cal-day em { font-style: normal; color: var(--ink-3); font-size: 12.5px; }
@@ -320,14 +321,14 @@
   .ce-row { display: flex; gap: 8px; align-items: center; margin-top: 8px; } .ce-row .input { margin: 0; flex: 1; }
   .ce-x { width: 44px; height: 44px; border-radius: 22px; background: #efefea; color: var(--ink-2); flex: none; }
   .row-tag { margin-left: 4px; font-size: 12px; font-weight: 500; color: var(--ink-3); }
-  .goal-ok { margin-left: 6px; display: inline-flex; width: 18px; height: 18px; border-radius: 9px; background: var(--nh); color: #fff; font-size: 11px; font-weight: 800; align-items: center; justify-content: center; vertical-align: 1px; }
+  .goal-ok { margin-left: 6px; display: inline-flex; width: 18px; height: 18px; border-radius: 9px; background: var(--ok); color: #fff; font-size: 11px; font-weight: 800; align-items: center; justify-content: center; vertical-align: 1px; }
   .tt { margin-top: 6px; }
   .tt-h { display: flex; justify-content: space-between; align-items: baseline; padding: 14px 0 6px; font-size: 15px; }
   .tt-row { display: flex; justify-content: space-between; align-items: baseline; padding: 11px 0; border-bottom: 1px solid var(--rule); font-size: 16px; }
   .tt-row b { font-size: 17px; } .tt-row.zero b { font-weight: 500; font-size: 14px; color: var(--ink-3); }
   .tt-row.stay { color: var(--ink-2); } .tt-row.stay b { color: var(--ink); }
   .tt-loan { margin-top: 12px; padding: 12px 14px; border-radius: 12px; background: #fff; border: 1px solid var(--rule); display: flex; flex-direction: column; gap: 2px; }
-  .tt-loan b { font-size: 16px; } .tt-loan.minus b { color: var(--lotte); } .tt-loan span { font-size: 13px; color: var(--ink-2); }
+  .tt-loan b { font-size: 16px; } .tt-loan.minus b { color: var(--over); } .tt-loan span { font-size: 13px; color: var(--ink-2); }
   .tt-fold { margin-top: 10px; border-top: 1px solid var(--rule); }
   .tt-fold > summary { list-style: none; display: flex; justify-content: space-between; align-items: center; min-height: 48px; cursor: pointer; font-weight: 600; }
   .tt-fold > summary::-webkit-details-marker { display: none; }
@@ -428,8 +429,13 @@
 
 <script>
 // 공개용 publishable 키예요. 실제 보호는 로그인 + 권한 정책(supabase/1-schema.sql)이 해요.
-const SUPABASE_URL = 'https://wlrenrjgwqefumsenihc.supabase.co';
-const SUPABASE_KEY = 'sb_publishable_cLjOP5RHJNzS5fJlGaA9TA_Heu3DNKS';
+// 주소마다 붙을 저장소. 사람마다 자기 수파베이스 프로젝트를 따로 써요 (데이터가 섞이지 않게).
+// 맨 아래 것이 기본값이에요 (내 가계부).
+const SITES = [
+  { host: /./, url: 'https://wlrenrjgwqefumsenihc.supabase.co', key: 'sb_publishable_cLjOP5RHJNzS5fJlGaA9TA_Heu3DNKS' },
+];
+const SITE = SITES.find(x => x.host.test(location.hostname)) || SITES[SITES.length - 1];
+const SUPABASE_URL = SITE.url, SUPABASE_KEY = SITE.key;
 const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { db: { schema: 'gagyebu' } });
 
 // ---------------------------------------------------------------------
@@ -475,8 +481,10 @@ function salaryDate(bm) {
   while ('토일'.includes(dow(d)) || HOLIDAYS.has(d)) d = addDays(d, -1);
   return d;
 }
-// 지금 쓰고 있는 청구월: 롯데 기준 (7일이 되면 세 카드 모두 다음 달로 넘어감)
-const currentBillMonth = () => billMonthOf('lotte', today());
+// 기준 카드: 화면 제목 달과 항목별 기간을 이 카드 기간으로 잡아요 (카드 표의 is_ref, 없으면 첫 카드)
+const refCard = () => (CARDS.find(c => c.is_ref) || CARDS[0]).id;
+// 지금 쓰고 있는 청구월: 기준 카드 기준 (예: 롯데 7일이 되면 다음 달로 넘어감)
+const currentBillMonth = () => billMonthOf(refCard(), today());
 
 // 결제 한 건이 어느 청구월에 얼마씩 잡히는지 (할부는 나눠서)
 function shares(p) {
@@ -499,7 +507,8 @@ function cancelBM(p) {
 }
 
 // 카드 색: 막대·남은 금액·선택 버튼 모두 이 색을 따라가요
-const BRAND = { lotte: 'var(--lotte)', nh: 'var(--nh)', samsung: 'var(--samsung)' };
+// 카드 표의 color. 'is_ref'가 없으면 예전에 폰에 저장해 둔 카드 정보라 그 색은 안 믿어요
+const BRAND = new Proxy({}, { get: (_, id) => { const c = card(id); return (c && 'is_ref' in c && c.color) || `var(--${String(id)}, #555)`; } });
 const tint = (id, pct) => `color-mix(in srgb, ${BRAND[id]} ${pct}%, #ffffff)`;
 
 // ---------------------------------------------------------------------
@@ -628,8 +637,8 @@ async function load(tries = 0) {
       CARDS = data;
     }
     if (viewBM === null) viewBM = currentBillMonth();
-    const from = cycleOf('nh', addMonths(viewBM, -25)).start;
-    const to = addDays(cycleOf('lotte', addMonths(viewBM, 2)).end, 1);   // 나중에 온 취소도 연결하려고 두 달 뒤까지
+    const from = CARDS.map(c => cycleOf(c.id, addMonths(viewBM, -25)).start).sort()[0];
+    const to = addDays(CARDS.map(c => cycleOf(c.id, addMonths(viewBM, 2)).end).sort().pop(), 1);   // 나중에 온 취소도 연결하려고 두 달 뒤까지
     // 하나씩 기다리지 않고 한꺼번에 요청해요 (순서대로 하면 9번 왕복, 한꺼번에 하면 1번)
     const payPage = off => db.from('payments').select('*').eq('hidden', false)
       .gte('paid_at', from + 'T00:00:00+09:00').lt('paid_at', to + 'T00:00:00+09:00')
@@ -1014,7 +1023,7 @@ function renderNotes(cur) {
   });
   if (cats.length) {
     const cyc = catPeriod(), dday = `D-${Math.max(0, diffDays(today(), cyc.end) + 1)}`;
-    catSummary(viewBM).filter(x => x.over).forEach(x => out.push(`<button class="note one" style="--c:var(--lotte)" onclick="openCat(${x.c.id})"><span><b>${esc(x.c.name)} 예산 초과</b> · ${won(-x.left)} 넘음</span><span class="dd">${dday}</span></button>`));
+    catSummary(viewBM).filter(x => x.over).forEach(x => out.push(`<button class="note one" style="--c:var(--over)" onclick="openCat(${x.c.id})"><span><b>${esc(x.c.name)} 예산 초과</b> · ${won(-x.left)} 넘음</span><span class="dd">${dday}</span></button>`));
   }
   const seen = seenInst(), since = addDays(today(), -14);
   payments.filter(p => p.months > 1 && p.amount > 0 && !p.reimbursed && kstDate(p.paid_at) >= since && !seen.includes(p.id)).forEach(p => {
@@ -1054,20 +1063,20 @@ function catOf(p) {
   if (key && !AMBIG.test(p.merchant || '')) { const r = catRules.find(x => x.merchant_key === key); if (r) return r.category_id; }
   return wordCat(p.memo) || wordCat(AMBIG.test(p.merchant || '') ? (p.merchant || '').replace(AMBIG, '') : p.merchant);
 }
-const catPeriod = () => cycleOf('lotte', viewBM);
+const catPeriod = () => cycleOf(refCard(), viewBM);
 function catBudget(cid, bm) {
   const b = catBudgets.filter(x => x.category_id === cid && x.bill_month <= bm).sort((a, b) => b.bill_month - a.bill_month)[0];
   return b ? b.amount : 0;
 }
 // 기간 안의 결제 (카드 셋 다, 받을 돈 뺀 내 몫)
 function catRows(bm) {
-  const cyc = cycleOf('lotte', bm), ex = exclCat();
+  const cyc = cycleOf(refCard(), bm), ex = exclCat();
   return payments.filter(p => !p.hidden && kstDate(p.paid_at) >= cyc.start && kstDate(p.paid_at) <= cyc.end)
     .map(p => ({ p, cid: catOf(p), mine: p.amount - backOf(p, p.amount) }))
     .filter(r => r.mine !== 0 && !(ex && r.cid === ex.id));
 }
 function catSummary(bm) {
-  const rows = catRows(bm), cyc = cycleOf('lotte', bm), list = activeCats();
+  const rows = catRows(bm), cyc = cycleOf(refCard(), bm), list = activeCats();
   const fallback = catByName('기타') || list[list.length - 1];
   const t = today(), isNow = bm === currentBillMonth();
   const frac = isNow ? Math.min(1, (diffDays(cyc.start, t) + 1) / (diffDays(cyc.start, cyc.end) + 1)) : 1;
@@ -1711,8 +1720,9 @@ async function deleteItem(pid, btn) {
 }
 
 // 직접 기록
-let addCardId = 'lotte';
+let addCardId = null;   // 처음엔 기준 카드
 function pickHtml() {
+  if (!card(addCardId)) addCardId = refCard();
   return CARDS.map(c => {
     const on = c.id === addCardId;
     return `<button type="button" aria-pressed="${on}" onclick="setPick('${c.id}')" style="${on ? `background:${BRAND[c.id]};border-color:${BRAND[c.id]}` : ''}">${esc(c.name)}</button>`;
@@ -1818,9 +1828,17 @@ const KINDS = {
   subscription: { name: '구독', unit: '내 몫' },
   sinking: { name: '목돈 모으기', unit: '매달' }
 };
-const METHODS = ['고정비 통장', '월급 통장', '카카오뱅크', '롯데', '농협', '삼성'];
+// 카드 자동이체를 새로 넣을 때 기본 카드: 실적 목표가 있는 카드 (실적 채우려고 거니까) → 자동이체가 제일 많은 카드 → 기준 카드
+function autoCardName() {
+  const g = CARDS.find(c => c.goal > 0); if (g) return g.name;
+  const n = {}; items.forEach(i => { const id = CARD_METHOD[methodOf(i)]; if (id) n[id] = (n[id] || 0) + 1; });
+  const best = Object.keys(n).sort((a, b) => n[b] - n[a])[0] || refCard();
+  return (card(best) || {}).name || '';
+}
+const METHODS_BASE = ['고정비 통장', '월급 통장', '카카오뱅크'];   // 예전 방식 (통장 표가 없을 때)
 const methodOf = i => (!i.method || i.method === '계좌') ? '고정비 통장' : i.method;   // 예전 '계좌'는 고정비 통장으로
-const CARD_METHOD = { '롯데': 'lotte', '농협': 'nh', '삼성': 'samsung' };
+// 계획 항목의 '나가는 곳'에 적힌 카드 이름 → 카드 id (카드 표에서)
+const CARD_METHOD = new Proxy({}, { get: (_, n) => { const c = CARDS.find(x => x.name === n); return c ? c.id : undefined; }, ownKeys: () => CARDS.map(c => c.name), getOwnPropertyDescriptor: () => ({ enumerable: true, configurable: true }) });
 const SUB_TARGET = '카카오뱅크';   // 구독을 모으려는 곳
 
 function setTab(t) {
@@ -1884,12 +1902,13 @@ function planOf(bm) {
     { name: '고정비 통장', sub: '보험 등 고정비', v: sumBy(i => i.kind !== 'saving' && i.kind !== 'sinking' && methodOf(i) === '고정비 통장') },
     { name: '카카오뱅크', sub: '구독 내 몫', v: sumBy(i => i.kind !== 'saving' && i.kind !== 'sinking' && methodOf(i) === '카카오뱅크') },
     { name: '목돈 모으기', sub: act.filter(i => i.kind === 'sinking').map(i => i.name).join(', '), v: sumBy(i => i.kind === 'sinking') },
-    { name: '카카오뱅크 (카드값)', sub: `롯데 ${card('lotte').pay_day}일·삼성 ${card('samsung').pay_day}일 결제` + (closed ? '' : ' (예상)'), v: bill('lotte') + bill('samsung') },
-    { name: '농협 통장', sub: `농협 카드값, ${card('nh').pay_day}일 결제` + (closed ? '' : ' (예상)'), v: bill('nh') },
+    // 카드값: 같은 통장에서 나가는 카드끼리 묶어서
+    ...[...new Set(CARDS.map(c => c.account_id || c.id))].map(k => { const cs = CARDS.filter(c => (c.account_id || c.id) === k), a = accounts.find(x => x.id === k);
+      return { name: `${a ? a.name : cs[0].name + ' 통장'} (카드값)`, sub: cs.map(c => `${c.name} ${c.pay_day}일`).join('·') + ' 결제' + (closed ? '' : ' (예상)'), v: cs.reduce((t, c) => t + bill(c.id), 0) }; }),
     ...loans.filter(l => l.balance > 0 && l.monthly > 0).map(l => ({ name: l.name, sub: '갚기', v: l.monthly }))
   ].filter(t => t.v > 0);
   const stayMain = sumBy(i => i.kind !== 'saving' && i.kind !== 'sinking' && methodOf(i) === '월급 통장');
-  const mainCards = bill('lotte') + bill('samsung');
+  const refAcc = (card(refCard()) || {}).account_id, mainCards = CARDS.filter(c => refAcc ? c.account_id === refAcc : c.id === refCard()).reduce((t, c) => t + bill(c.id), 0);
   const moved = transfers.reduce((a, t) => a + t.v, 0);
   return { sal, groups, setAside, available, cards, budgetSum, closed, actual, cardAuto, transfers, stayMain, mainCards, moved, loanPay };
 }
@@ -1900,7 +1919,6 @@ function planOf(bm) {
 let accounts = [], accBalances = [], planMonths = [];
 const accById = id => accounts.find(a => a.id === id);
 const accByKey = k => accounts.find(a => a.key === k);
-const CARD_NAMES = { lotte: '롯데', nh: '농협', samsung: '삼성' };
 // 계획 항목이 나가는 곳: 통장(account) 또는 카드(null → 카드값에 포함)
 function accOfItem(i) {
   if (i.account_id && accById(i.account_id)) return accById(i.account_id);
@@ -2143,7 +2161,7 @@ function openGroup(kind) {
     <h3 id="sheet-title" tabindex="-1">${meta.name}</h3>
     <p class="lead">${lead}</p>
     <div class="items">${rows || '<div class="items-empty">아직 없어요</div>'}</div>
-    <button class="btn" onclick="openItemEdit('${kind === 'card' ? 'fixed' : kind}', null, '${kind === 'card' ? '농협' : ''}')">추가하기</button>
+    <button class="btn" onclick="openItemEdit('${kind === 'card' ? 'fixed' : kind}', null, '${kind === 'card' ? autoCardName() : ''}')">추가하기</button>
   `);
 }
 
@@ -2190,7 +2208,7 @@ async function saveLoan() {
 
 let editMethod = '계좌';
 function methodPick() {
-  const list = accounts.length ? accounts.map(a => ['acc:' + a.id, a.name]).concat(Object.keys(CARD_METHOD).map(n => [n, n + '카드'])) : METHODS.map(m => [m, m]);
+  const list = accounts.length ? accounts.map(a => ['acc:' + a.id, a.name]).concat(Object.keys(CARD_METHOD).map(n => [n, n + '카드'])) : METHODS_BASE.concat(CARDS.map(c => c.name)).map(m => [m, m]);
   return list.map(([k, l]) => `<button type="button" class="${k === editMethod ? 'sel' : ''}" onclick="editMethod='${k}';document.getElementById('method-pick').innerHTML=methodPick()">${esc(l)}</button>`).join('');
 }
 function monthOptions(sel) {
