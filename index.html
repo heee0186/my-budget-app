@@ -432,6 +432,7 @@
 // 주소마다 붙을 저장소. 사람마다 자기 수파베이스 프로젝트를 따로 써요 (데이터가 섞이지 않게).
 // 맨 아래 것이 기본값이에요 (내 가계부).
 const SITES = [
+  { host: /^gagyebu-family/, url: 'https://eudlzomcjptonstbkjwz.supabase.co', key: 'sb_publishable_YQan9qqk7mWZJrczcYkXGg_ip9T75fR' },   // 가족
   { host: /./, url: 'https://wlrenrjgwqefumsenihc.supabase.co', key: 'sb_publishable_cLjOP5RHJNzS5fJlGaA9TA_Heu3DNKS' },
 ];
 const SITE = SITES.find(x => x.host.test(location.hostname)) || SITES[SITES.length - 1];
@@ -635,6 +636,13 @@ async function load(tries = 0) {
       const { data, error } = await db.from('cards').select('*').order('sort');
       if (error) throw error;
       CARDS = data;
+    }
+    // 카드가 아직 없으면 (새로 쓰는 사람): 준비 중이라고만
+    if (!CARDS.length) {
+      document.body.classList.remove('booting');
+      document.querySelectorAll('.dock').forEach(x => x.hidden = true);
+      document.getElementById('app').innerHTML = '<p class="lead" style="padding:64px 4px;text-align:center">카드를 준비하고 있어요.<br>준비되면 여기에 나와요.</p>';
+      return;
     }
     if (viewBM === null) viewBM = currentBillMonth();
     const from = CARDS.map(c => cycleOf(c.id, addMonths(viewBM, -25)).start).sort()[0];
